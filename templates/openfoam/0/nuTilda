@@ -1,0 +1,18 @@
+FoamFile
+{
+    format ascii;
+    class volScalarField;
+    object nuTilda;
+}
+dimensions [turbulentViscosity];
+internalField uniform {{NU_TILDA}};
+boundaryField
+{
+    farfield
+    {
+        type freestream;
+        freestreamValue $internalField;
+    }
+    airfoil { type fixedValue; value uniform 0; }
+    frontAndBack { type empty; }
+}

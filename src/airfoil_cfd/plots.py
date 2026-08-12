@@ -1,0 +1,119 @@
+"""Publication-style figures for generated study data."""
+
+from __future__ import annotations
+
+import csv
+from pathlib import Path
+
+import matplotlib
+import matplotlib.pyplot as plt
+import meshio
+import numpy as np
+
+from airfoil_cfd.geometry import naca4_coordinates
+
+matplotlib.use("Agg")
+
+
+def _read_csv(path: str | Path) -> list[dict[str, float | str]]:
+    with Path(path).open(encoding="utf-8") as stream:
+        rows = list(csv.DictReader(stream))
+    return [
+        {key: (float(value) if key not in {"case", "airfoil", "level"} else value) for key, value in row.items()}
+        for row in rows
+    ]
+
+
+def plot_geometry(destination: str | Path) -> Path:
+    path = Path(destination)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig, ax = plt.subplots(figsize=(8, 3.6), constrained_layout=True)
+    for name in ("NACA0012", "NACA2412", "NACA4412"):
+        points = naca4_coordinates(name, 241)
+        ax.plot(points[:, 0], points[:, 1], linewidth=2, label=name)
+    ax.set_aspect("equal")
+    ax.set_xlabel("x/c")
+    ax.set_ylabel("y/c")
+    ax.set_title("Analytic NACA four-digit parameterization")
+    ax.grid(alpha=0.25)
+    ax.legend(ncol=3)
+    fig.savefig(path, dpi=180)
+    plt.close(fig)
+    return path
+
+
+def plot_mesh(mesh_path: str | Path, destination: str | Path) -> Path:
+    """Plot the full domain and an airfoil-region zoom from a Gmsh mesh."""
+    mesh = meshio.read(mesh_path)
+    triangles = mesh.cells_dict.get("triangle")
+    if triangles is None:
+        raise ValueError(f"no triangular surface cells found in {mesh_path}")
+    points = mesh.points
+    front = triangles[np.all(np.abs(points[triangles, 2]) < 1.0e-12, axis=1)]
+    if len(front) == 0:
+        raise ValueError("no triangles found on the z=0 front surface")
+    path = Path(destination)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig, axes = plt.subplots(1, 2, figsize=(10, 4), constrained_layout=True)
+    for ax in axes:
+        ax.triplot(points[:, 0], points[:, 1], front, color="#335c81", linewidth=0.18)
+        ax.set_aspect("equal")
+        ax.set_xlabel("x/c")
+        ax.set_ylabel("y/c")
+    axes[0].set(xlim=(-10.5, 20.5), ylim=(-10.5, 10.5), title="Computational domain")
+    axes[1].set(xlim=(-0.25, 1.5), ylim=(-0.4, 0.4), title="Near-airfoil refinement")
+    fig.suptitle("Gmsh mesh · NACA0012 baseline")
+    fig.savefig(path, dpi=200)
+    plt.close(fig)
+    return path
+
+
+def plot_polar(csv_path: str | Path, destination: str | Path) -> Path:
+    rows = _read_csv(csv_path)
+    alpha = [row["angle_deg"] for row in rows]
+    cl = [row["cl"] for row in rows]
+    cd = [row["cd"] for row in rows]
+    path = Path(destination)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig, axes = plt.subplots(1, 2, figsize=(9, 4), constrained_layout=True)
+    axes[0].plot(alpha, cl, "o-", linewidth=2)
+    theory_alpha = np.linspace(min(alpha), min(8.0, max(alpha)), 100)
+    axes[0].plot(
+        theory_alpha,
+        2 * np.pi * np.radians(theory_alpha),
+        "--",
+        color="0.35",
+        label="Thin-airfoil theory",
+    )
+    axes[0].axhline(0, color="0.5", linewidth=0.8)
+    axes[0].set(xlabel="Angle of attack (deg)", ylabel="$C_L$", title="Lift curve")
+    axes[0].legend()
+    axes[1].plot(cd, cl, "o-", linewidth=2)
+    axes[1].set(xlabel="$C_D$", ylabel="$C_L$", title="Drag polar")
+    for ax in axes:
+        ax.grid(alpha=0.25)
+    fig.suptitle("NACA0012 · steady 2D RANS · Re = 1,000,000")
+    fig.savefig(path, dpi=180)
+    plt.close(fig)
+    return path
+
+
+def plot_mesh_study(csv_path: str | Path, destination: str | Path) -> Path:
+    rows = sorted(_read_csv(csv_path), key=lambda row: row["cells"])
+    cells = [row["cells"] for row in rows]
+    cl = [row["cl"] for row in rows]
+    cd = [row["cd"] for row in rows]
+    path = Path(destination)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig, axes = plt.subplots(1, 2, figsize=(9, 4), constrained_layout=True)
+    axes[0].plot(cells, cl, "o-", linewidth=2)
+    axes[0].set(xlabel="Cell count", ylabel="$C_L$", title="Lift sensitivity")
+    axes[1].plot(cells, cd, "o-", linewidth=2)
+    axes[1].set(xlabel="Cell count", ylabel="$C_D$", title="Drag sensitivity")
+    for ax in axes:
+        ax.grid(alpha=0.25)
+        ax.ticklabel_format(axis="x", style="sci", scilimits=(0, 0))
+    fig.suptitle("NACA0012 at 4° · mesh sensitivity")
+    fig.savefig(path, dpi=180)
+    plt.close(fig)
+    return path

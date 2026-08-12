@@ -1,0 +1,17 @@
+base: baseline.yaml
+levels:
+  coarse:
+    profile_points: 121
+    near_size: 0.012
+    far_size: 1.1
+    refine_distance: 0.8
+  medium:
+    profile_points: 161
+    near_size: 0.006
+    far_size: 0.8
+    refine_distance: 1.0
+  fine:
+    profile_points: 241
+    near_size: 0.003
+    far_size: 0.55
+    refine_distance: 1.2

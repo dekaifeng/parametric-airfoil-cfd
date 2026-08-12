@@ -1,0 +1,21 @@
+airfoil: "NACA0012"
+angle_deg: 4.0
+reynolds: 1000000
+speed: 30.0
+chord: 1.0
+span: 0.1
+density: 1.225
+
+mesh:
+  profile_points: 161
+  farfield_upstream: 10.0
+  farfield_downstream: 20.0
+  farfield_height: 10.0
+  near_size: 0.006
+  far_size: 0.8
+  refine_distance: 1.0
+
+solver:
+  max_iterations: 1200
+  write_interval: 200
+  residual_tolerance: 1.0e-6

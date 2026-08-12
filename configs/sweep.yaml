@@ -1,0 +1,2 @@
+base: baseline.yaml
+angles_deg: [-4, 0, 4, 8, 12]

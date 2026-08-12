@@ -1,0 +1,6 @@
+metric,value
+lift_slope_per_rad,5.52548074863415
+thin_airfoil_slope_per_rad,6.283185307179586
+slope_error_percent,-12.059242589576854
+linear_fit_r_squared,0.9990794488938085
+zero_lift_angle_deg,-0.00869435343431155
