@@ -1,0 +1,6 @@
+metric,value
+comparison_points,596.0
+cp_mean_absolute_error,0.028553209365862985
+cp_root_mean_square_error,0.05480644949770766
+upper_cp_mean_absolute_error,0.04636886125801691
+lower_cp_mean_absolute_error,0.010737557473709055

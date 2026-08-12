@@ -18,4 +18,10 @@ NACA0012 Spalart--Allmaras numerical benchmark at Mach 0.15, Reynolds number
 numerical reference, not experimental data.
 
 Primary source:
-<https://turbmodels.larc.nasa.gov/naca0012numerics_val_sa_withpv.html>
+<https://tmbwg.github.io/turbmodels/naca0012numerics_val_sa_withpv.html>
+
+`fun3d_cp_sa.dat` and `cfl3d_cp_sa.dat` are the surface-pressure distributions
+published on that same NASA Turbulence Modeling Resource case page for the
+finest family-II grid. The files retain their original headers and values. They
+are redistributed only as public benchmark inputs; NASA remains the source and
+does not endorse this repository.

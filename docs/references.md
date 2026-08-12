@@ -15,7 +15,11 @@
   <https://ntrs.nasa.gov/search.jsp?R=19880019495>
 - NASA Langley Turbulence Modeling Resource, NACA0012 numerical validation with
   the Spalart--Allmaras model:
-  <https://turbmodels.larc.nasa.gov/naca0012numerics_val_sa_withpv.html>
+  <https://tmbwg.github.io/turbmodels/naca0012numerics_val_sa_withpv.html>
+- I. B. Celik, U. Ghia, P. J. Roache, C. J. Freitas, H. Coleman, and P. E.
+  Raad, *Procedure for Estimation and Reporting of Uncertainty Due to
+  Discretization in CFD Applications*, Journal of Fluids Engineering 130(7),
+  2008: <https://doi.org/10.1115/1.2960953>
 
 The repository transcribes only selected printed columns from Ladson Table IX.
 The original report remains authoritative. Report 460 is retained as historical

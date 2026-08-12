@@ -9,8 +9,13 @@
 - Drag remains mesh-sensitive and is 81.1% high on average against the selected
   wind-tunnel rows; it is not a validated quantitative output.
 - Targeted wake refinement and trailing-edge closure reduce but do not resolve
-  excessive pressure drag. A structured grid and formal convergence study are
-  still required.
+  excessive pressure drag. Formal GCI still gives 17.98% fine-grid uncertainty
+  for drag; a validated structured-grid solution remains future work.
+- The NASA numerical Cp benchmark uses a sharp trailing edge and point-vortex
+  outer boundary condition. The delivered OpenFOAM comparison instead uses the
+  standard finite-thickness trailing edge and a finite rectangular far field.
+- Cp error metrics exclude x/c below 0.002 and above 0.98 to avoid the
+  leading-edge singular region and unmatched trailing-edge base geometry.
 - The Spalart--Allmaras model does not explicitly resolve laminar-to-turbulent
   transition.
 - The rectangular far field and finite domain introduce modelling error.

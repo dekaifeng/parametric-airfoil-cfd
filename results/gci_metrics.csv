@@ -1,0 +1,13 @@
+metric,value
+cl_observed_order,3.1950271928088756
+cl_extrapolated,1.0642968849713879
+cl_fine_gci_percent,2.3984269349198706
+cl_coarse_gci_percent,1.3106215304171693
+cl_asymptotic_ratio,0.3306813386653785
+cl_oscillatory_convergence,1.0
+cd_observed_order,2.982380456535532
+cd_extrapolated,0.019072081141108026
+cd_fine_gci_percent,17.981339819188047
+cd_coarse_gci_percent,26.460378337127576
+cd_asymptotic_ratio,0.9207704665372701
+cd_oscillatory_convergence,0.0

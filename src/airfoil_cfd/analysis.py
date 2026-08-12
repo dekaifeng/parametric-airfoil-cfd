@@ -93,3 +93,38 @@ def validation_metrics(path: str | Path) -> dict[str, float]:
         "maximum_yplus": float(max(float(row["yplus_max"]) for row in rows)),
         "maximum_average_yplus": float(max(float(row["yplus_average"]) for row in rows)),
     }
+
+
+def _gci_for_quantity(rows: dict[str, dict[str, float | str]], quantity: str) -> dict[str, float]:
+    fine, medium, coarse = rows["fine"], rows["medium"], rows["coarse"]
+    phi1, phi2, phi3 = (float(row[quantity]) for row in (fine, medium, coarse))
+    r21 = math.sqrt(float(fine["cells"]) / float(medium["cells"]))
+    r32 = math.sqrt(float(medium["cells"]) / float(coarse["cells"]))
+    epsilon21 = phi2 - phi1
+    epsilon32 = phi3 - phi2
+    sign = 1.0 if epsilon32 / epsilon21 > 0 else -1.0
+    order = 2.0
+    for _ in range(100):
+        correction = math.log((r21**order - sign) / (r32**order - sign))
+        updated = abs(math.log(abs(epsilon32 / epsilon21)) + correction) / math.log(r21)
+        if abs(updated - order) < 1.0e-10:
+            order = updated
+            break
+        order = updated
+    extrapolated = (r21**order * phi1 - phi2) / (r21**order - 1.0)
+    gci21 = 1.25 * abs((phi1 - phi2) / phi1) / (r21**order - 1.0)
+    gci32 = 1.25 * abs((phi2 - phi3) / phi2) / (r32**order - 1.0)
+    return {
+        f"{quantity}_observed_order": order,
+        f"{quantity}_extrapolated": extrapolated,
+        f"{quantity}_fine_gci_percent": 100 * gci21,
+        f"{quantity}_coarse_gci_percent": 100 * gci32,
+        f"{quantity}_asymptotic_ratio": gci32 / (gci21 * r21**order),
+        f"{quantity}_oscillatory_convergence": 1.0 if sign < 0 else 0.0,
+    }
+
+
+def gci_metrics(path: str | Path) -> dict[str, float]:
+    """Celik-style generalized GCI metrics for nonuniform 2D cell counts."""
+    rows = {str(row["level"]): row for row in _numeric_rows(path)}
+    return {**_gci_for_quantity(rows, "cl"), **_gci_for_quantity(rows, "cd")}

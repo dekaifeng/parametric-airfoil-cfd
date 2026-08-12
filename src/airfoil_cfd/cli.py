@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 from airfoil_cfd.analysis import (
+    gci_metrics,
     mesh_verification,
     polar_verification,
     validation_metrics,
@@ -32,6 +33,13 @@ from airfoil_cfd.plots import (
     plot_validation,
 )
 from airfoil_cfd.postprocess import averaged_tail, find_coefficient_file, parse_force_coefficients
+from airfoil_cfd.surface_validation import (
+    cp_error_metrics,
+    extract_surface_cp,
+    plot_cp_comparison,
+    read_tmr_cp,
+    write_surface_rows,
+)
 
 
 def _project_root() -> Path:
@@ -58,6 +66,13 @@ def build_parser() -> argparse.ArgumentParser:
     drag_report.add_argument("--finite", required=True, type=Path)
     drag_report.add_argument("--closed", required=True, type=Path)
     drag_report.add_argument("--reference", required=True, type=Path)
+    surface_cp = subparsers.add_parser("surface-cp")
+    surface_cp.add_argument("--config", required=True, type=Path)
+    surface_cp.add_argument("--case-dir", required=True, type=Path)
+    surface_cp.add_argument("--fun3d", required=True, type=Path)
+    surface_cp.add_argument("--cfl3d", required=True, type=Path)
+    gci = subparsers.add_parser("gci-report")
+    gci.add_argument("--csv", required=True, type=Path)
     sweep = subparsers.add_parser("sweep")
     sweep.add_argument("--config", required=True, type=Path)
     mesh_study = subparsers.add_parser("mesh-study")
@@ -150,6 +165,29 @@ def main() -> None:
             root / "results" / "drag_decomposition.csv",
         )
         print(plot_drag_decomposition(csv_path, root / "results" / "figures" / "drag_decomposition.png"))
+        return
+    if args.command == "surface-cp":
+        config = load_config(args.config)
+        case_dir = args.case_dir if args.case_dir.is_absolute() else root / args.case_dir
+        run_command(["foamToVTK", "-latestTime", "-ascii"], case_dir, "log.foamToVTK.cp")
+        patch_files = sorted((case_dir / "VTK" / "airfoil").glob("airfoil_*.vtk"))
+        if not patch_files:
+            raise FileNotFoundError("foamToVTK did not generate an airfoil patch VTK file")
+        computed = extract_surface_cp(patch_files[-1], config)
+        fun3d_path = args.fun3d if args.fun3d.is_absolute() else root / args.fun3d
+        cfl3d_path = args.cfl3d if args.cfl3d.is_absolute() else root / args.cfl3d
+        fun3d, cfl3d = read_tmr_cp(fun3d_path), read_tmr_cp(cfl3d_path)
+        write_surface_rows(computed, root / "results" / "surface_cp.csv")
+        write_metrics(cp_error_metrics(computed, fun3d), root / "results" / "surface_cp_metrics.csv")
+        print(
+            plot_cp_comparison(
+                computed, fun3d, cfl3d, root / "results" / "figures" / "surface_cp.png"
+            )
+        )
+        return
+    if args.command == "gci-report":
+        csv_path = args.csv if args.csv.is_absolute() else root / args.csv
+        print(write_metrics(gci_metrics(csv_path), root / "results" / "gci_metrics.csv"))
         return
     if args.command == "figures":
         print(plot_geometry(root / "results" / "figures" / "naca_geometry.png"))

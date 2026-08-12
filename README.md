@@ -12,6 +12,34 @@ angle sweeps, and quantitative verification.
 > not wind-tunnel or flight-test data and are not suitable for safety-critical
 > design decisions.
 
+## Surface-pressure validation and formal grid uncertainty
+
+Phase 4 compares the converged wall-pressure distribution with the finest-grid
+NASA Turbulence Modeling Resource FUN3D and CFL3D results for NACA0012 at
+10 degrees and Reynolds number 6 million.
+
+![Surface pressure comparison](results/figures/surface_cp.png)
+
+The OpenFOAM case uses the standard finite-thickness NACA trailing edge and a
+finite far field, whereas the NASA numerical benchmark uses a sharp trailing
+edge and point-vortex boundary condition. Over 596 surface points between
+0.002 and 0.98 chord, comparison with FUN3D gives a Cp mean absolute error of
+**0.0286** and an RMSE of **0.0548**.
+
+| Quantity | OpenFOAM | NASA FUN3D | Difference |
+|---|---:|---:|---:|
+| Lift coefficient | 1.08184 | 1.09130 | -0.87% |
+| Moment about c/4 | 0.006826 | 0.006780 | +0.000046 |
+| Total drag coefficient | 0.02261 | 0.01222 | +85.0% |
+
+The surface-pressure shape, lift, and quarter-chord moment agree closely, but
+integrated drag does not. A generalized nonuniform-grid GCI calculation on the
+three Phase 2 boundary-layer meshes gives 2.40% fine-grid GCI for lift and
+17.98% for drag. Lift convergence is oscillatory and outside a clean
+asymptotic range; drag convergence is monotonic with an asymptotic ratio of
+0.921. These results support the lift and Cp trends while explicitly rejecting
+a grid-independent drag claim.
+
 ## Drag diagnosis and flow visualization
 
 Phase 3 adds independent trailing-edge and wake refinement, pressure/viscous
@@ -145,6 +173,10 @@ still mesh-sensitive and should not be presented as a high-accuracy result.
   three-level high-Reynolds-number boundary-layer mesh study.
 - Pressure and viscous force decomposition, quarter-chord moment verification,
   VTK export, contour/streamline plotting, and a 72-frame particle GIF.
+- Automated wall-pressure extraction from legacy OpenFOAM VTK, comparison with
+  public NASA FUN3D/CFL3D surface data, and Cp error metrics.
+- Generalized Richardson extrapolation and Grid Convergence Index reporting
+  for nonuniform two-dimensional cell-count ratios.
 - Thin-airfoil lift-slope sanity check, CSV summaries, and deterministic PNG
   generation.
 - Unit tests for geometry, configuration, transformation, parsing, and
@@ -204,6 +236,7 @@ airfoil-cfd validate --config configs/validation_sweep.yaml
 airfoil-cfd mesh-study --config configs/validation_mesh_study.yaml
 airfoil-cfd validation-report
 ./scripts/run_phase3.sh
+./scripts/run_phase4.sh
 airfoil-cfd postprocess cases/naca0012_ap4_re1e06
 ```
 
@@ -214,6 +247,8 @@ airfoil-cfd postprocess cases/naca0012_ap4_re1e06
 - [References](docs/references.md)
 - [Limitations](docs/limitations.md)
 - [Drag diagnostics](docs/drag_diagnostics.md)
+- [Surface-pressure validation](docs/surface_pressure.md)
+- [Grid convergence and GCI](docs/grid_convergence.md)
 
 ## License
 

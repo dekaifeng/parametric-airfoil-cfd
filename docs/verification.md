@@ -1,6 +1,6 @@
 # Verification strategy
 
-Verification and validation are separated into six layers:
+Verification and validation are separated into ten layers:
 
 1. Unit tests check NACA parsing, geometric closure and symmetry, configuration
    validation, freestream rotation, boundary conversion, and output parsing.
@@ -17,6 +17,11 @@ Verification and validation are separated into six layers:
    are compared with the NASA SA numerical component reference.
 8. Mixed-cell VTK front-plane extraction and triangulation have a unit test;
    generated PNG and 72-frame GIF artifacts are visually inspected.
+9. Wall pressure extracted from the converged OpenFOAM patch is compared with
+   finest-grid NASA FUN3D and CFL3D Cp distributions on upper and lower
+   surfaces.
+10. Generalized Richardson extrapolation and GCI quantify fine-grid uncertainty
+    for lift and drag with the actual nonuniform cell-count refinement ratios.
 
 Thin-airfoil theory is not treated as ground truth for viscous RANS. Agreement
 in lift slope only confirms the expected trend in the attached regime.
@@ -29,3 +34,9 @@ the fully turbulent model.
 Phase 3 shows that viscous drag is within about 2--3% of the NASA numerical
 reference, whereas pressure drag is 145--177% high. This is diagnostic evidence,
 not a claim of drag validation.
+
+Phase 4 gives a FUN3D Cp MAE of 0.0286 and RMSE of 0.0548 over 596 points away
+from the leading-edge singularity and trailing-edge base. The fine-grid GCI is
+2.40% for lift and 17.98% for drag. Lift convergence is oscillatory, while drag
+is monotonic with an asymptotic ratio of 0.921. Consequently, surface-pressure
+and lift trends are supported, but grid-independent drag is not.
