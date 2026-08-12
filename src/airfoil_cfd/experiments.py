@@ -11,7 +11,12 @@ import yaml
 
 from airfoil_cfd.config import CaseConfig, load_config
 from airfoil_cfd.openfoam import run_case
-from airfoil_cfd.postprocess import averaged_tail, find_coefficient_file, parse_force_coefficients
+from airfoil_cfd.postprocess import (
+    averaged_tail,
+    find_coefficient_file,
+    parse_force_coefficients,
+    parse_yplus_log,
+)
 
 
 def _load_study(path: str | Path) -> tuple[Path, dict]:
@@ -32,7 +37,7 @@ def parse_cell_count(check_mesh_log: str | Path) -> int:
 
 def collect_case(config: CaseConfig, case_dir: Path) -> dict[str, float | int | str]:
     coefficients = averaged_tail(parse_force_coefficients(find_coefficient_file(case_dir)))
-    return {
+    row: dict[str, float | int | str] = {
         "case": config.case_name,
         "airfoil": config.airfoil,
         "angle_deg": config.angle_deg,
@@ -42,6 +47,15 @@ def collect_case(config: CaseConfig, case_dir: Path) -> dict[str, float | int | 
         "cd": coefficients.cd,
         "cl": coefficients.cl,
     }
+    yplus_log = case_dir / "log.foamRun"
+    if yplus_log.exists():
+        yplus = parse_yplus_log(yplus_log)
+        row.update(
+            yplus_min=yplus.minimum,
+            yplus_max=yplus.maximum,
+            yplus_average=yplus.average,
+        )
+    return row
 
 
 def write_rows(rows: list[dict], destination: str | Path) -> Path:
@@ -76,9 +90,38 @@ def run_mesh_study(study_path: str | Path, project_root: str | Path) -> Path:
         mesh = replace(base.mesh, **overrides)
         mesh.validate()
         config = replace(base, mesh=mesh)
-        case_dir = root / "cases" / "mesh_study" / level
+        case_dir = root / "cases" / raw.get("case_group", "mesh_study") / level
         run_case(config, root, case_dir)
         row = collect_case(config, case_dir)
         row = {"level": level, **row, "near_size": mesh.near_size, "far_size": mesh.far_size}
         rows.append(row)
-    return write_rows(rows, root / "results" / "mesh_study.csv")
+    return write_rows(rows, root / raw.get("output_csv", "results/mesh_study.csv"))
+
+
+def run_validation_study(study_path: str | Path, project_root: str | Path) -> Path:
+    """Run matched CFD cases and join them to digitized experimental rows."""
+    base_path, raw = _load_study(study_path)
+    base = load_config(base_path)
+    root = Path(project_root).resolve()
+    reference_path = (Path(study_path).resolve().parent / raw["reference_csv"]).resolve()
+    with reference_path.open(encoding="utf-8") as stream:
+        reference = {float(row["angle_deg"]): row for row in csv.DictReader(stream)}
+
+    rows = []
+    for angle in raw["angles_deg"]:
+        angle = float(angle)
+        if angle not in reference:
+            raise ValueError(f"angle {angle} is missing from {reference_path}")
+        config = replace(base, angle_deg=angle)
+        case_dir = root / "cases" / raw.get("case_group", "validation") / config.case_name
+        run_case(config, root, case_dir)
+        measured = reference[angle]
+        row = collect_case(config, case_dir)
+        row.update(
+            experiment_cl=float(measured["cl"]),
+            experiment_cd=float(measured["cd"]),
+            cl_error=float(row["cl"]) - float(measured["cl"]),
+            cd_error=float(row["cd"]) - float(measured["cd"]),
+        )
+        rows.append(row)
+    return write_rows(rows, root / raw.get("output_csv", "results/validation.csv"))

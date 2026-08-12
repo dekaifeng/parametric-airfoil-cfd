@@ -61,3 +61,35 @@ def write_metrics(metrics: dict[str, float], destination: str | Path) -> Path:
         writer.writerow(("metric", "value"))
         writer.writerows(metrics.items())
     return path
+
+
+def validation_metrics(path: str | Path) -> dict[str, float]:
+    """Compute absolute and RMS errors against matched experimental data."""
+    rows = _numeric_rows(path)
+    cl_error = np.array([float(row["cl_error"]) for row in rows])
+    cd_error = np.array([float(row["cd_error"]) for row in rows])
+    alpha = np.radians([float(row["angle_deg"]) for row in rows])
+    computed_cl = np.array([float(row["cl"]) for row in rows])
+    experiment_cl = np.array([float(row["experiment_cl"]) for row in rows])
+    experiment_cd = np.array([float(row["experiment_cd"]) for row in rows])
+    computed_slope = float(np.polyfit(alpha, computed_cl, 1)[0])
+    experiment_slope = float(np.polyfit(alpha, experiment_cl, 1)[0])
+    cl_rmse = float(np.sqrt(np.mean(cl_error**2)))
+    return {
+        "case_count": float(len(rows)),
+        "cl_mean_absolute_error": float(np.mean(np.abs(cl_error))),
+        "cl_root_mean_square_error": cl_rmse,
+        "cl_normalized_rmse_percent": float(
+            100 * cl_rmse / (experiment_cl.max() - experiment_cl.min())
+        ),
+        "computed_lift_slope_per_rad": computed_slope,
+        "experimental_lift_slope_per_rad": experiment_slope,
+        "lift_slope_error_percent": 100 * (computed_slope - experiment_slope) / experiment_slope,
+        "cd_mean_absolute_error": float(np.mean(np.abs(cd_error))),
+        "cd_root_mean_square_error": float(np.sqrt(np.mean(cd_error**2))),
+        "cd_mean_relative_error_percent": float(
+            100 * np.mean(np.abs(cd_error) / experiment_cd)
+        ),
+        "maximum_yplus": float(max(float(row["yplus_max"]) for row in rows)),
+        "maximum_average_yplus": float(max(float(row["yplus_average"]) for row in rows)),
+    }

@@ -9,6 +9,7 @@ import matplotlib
 import matplotlib.pyplot as plt
 import meshio
 import numpy as np
+from matplotlib.collections import LineCollection
 
 from airfoil_cfd.geometry import naca4_coordinates
 
@@ -46,23 +47,40 @@ def plot_mesh(mesh_path: str | Path, destination: str | Path) -> Path:
     """Plot the full domain and an airfoil-region zoom from a Gmsh mesh."""
     mesh = meshio.read(mesh_path)
     triangles = mesh.cells_dict.get("triangle")
-    if triangles is None:
-        raise ValueError(f"no triangular surface cells found in {mesh_path}")
+    quads = mesh.cells_dict.get("quad")
+    if triangles is None and quads is None:
+        raise ValueError(f"no surface cells found in {mesh_path}")
     points = mesh.points
-    front = triangles[np.all(np.abs(points[triangles, 2]) < 1.0e-12, axis=1)]
-    if len(front) == 0:
-        raise ValueError("no triangles found on the z=0 front surface")
+    front_triangles = (
+        triangles[np.all(np.abs(points[triangles, 2]) < 1.0e-12, axis=1)]
+        if triangles is not None
+        else np.empty((0, 3), dtype=int)
+    )
+    front_quads = (
+        quads[np.all(np.abs(points[quads, 2]) < 1.0e-12, axis=1)]
+        if quads is not None
+        else np.empty((0, 4), dtype=int)
+    )
+    if len(front_triangles) + len(front_quads) == 0:
+        raise ValueError("no cells found on the z=0 front surface")
     path = Path(destination)
     path.parent.mkdir(parents=True, exist_ok=True)
     fig, axes = plt.subplots(1, 2, figsize=(10, 4), constrained_layout=True)
     for ax in axes:
-        ax.triplot(points[:, 0], points[:, 1], front, color="#335c81", linewidth=0.18)
+        if len(front_triangles):
+            ax.triplot(
+                points[:, 0], points[:, 1], front_triangles, color="#335c81", linewidth=0.18
+            )
+        if len(front_quads):
+            quad_points = points[front_quads, :2]
+            edges = quad_points[:, [[0, 1], [1, 2], [2, 3], [3, 0]], :].reshape(-1, 2, 2)
+            ax.add_collection(LineCollection(edges, colors="#b24c3e", linewidths=0.22))
         ax.set_aspect("equal")
         ax.set_xlabel("x/c")
         ax.set_ylabel("y/c")
     axes[0].set(xlim=(-10.5, 20.5), ylim=(-10.5, 10.5), title="Computational domain")
-    axes[1].set(xlim=(-0.25, 1.5), ylim=(-0.4, 0.4), title="Near-airfoil refinement")
-    fig.suptitle("Gmsh mesh · NACA0012 baseline")
+    axes[1].set(xlim=(-0.08, 1.12), ylim=(-0.16, 0.16), title="Near-wall boundary layer")
+    fig.suptitle("Gmsh mesh - NACA0012")
     fig.savefig(path, dpi=200)
     plt.close(fig)
     return path
@@ -92,7 +110,7 @@ def plot_polar(csv_path: str | Path, destination: str | Path) -> Path:
     axes[1].set(xlabel="$C_D$", ylabel="$C_L$", title="Drag polar")
     for ax in axes:
         ax.grid(alpha=0.25)
-    fig.suptitle("NACA0012 · steady 2D RANS · Re = 1,000,000")
+    fig.suptitle("NACA0012 - steady 2D RANS - Re = 1,000,000")
     fig.savefig(path, dpi=180)
     plt.close(fig)
     return path
@@ -113,7 +131,37 @@ def plot_mesh_study(csv_path: str | Path, destination: str | Path) -> Path:
     for ax in axes:
         ax.grid(alpha=0.25)
         ax.ticklabel_format(axis="x", style="sci", scilimits=(0, 0))
-    fig.suptitle("NACA0012 at 4° · mesh sensitivity")
+    angle = float(rows[0]["angle_deg"])
+    reynolds = float(rows[0]["reynolds"])
+    fig.suptitle(f"NACA0012 at {angle:g} deg - mesh sensitivity - Re = {reynolds:.3g}")
+    fig.savefig(path, dpi=180)
+    plt.close(fig)
+    return path
+
+
+def plot_validation(csv_path: str | Path, destination: str | Path) -> Path:
+    rows = _read_csv(csv_path)
+    alpha = [float(row["angle_deg"]) for row in rows]
+    path = Path(destination)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig, axes = plt.subplots(1, 2, figsize=(9.5, 4), constrained_layout=True)
+    for ax, coefficient, label in (
+        (axes[0], "cl", "$C_L$"),
+        (axes[1], "cd", "$C_D$"),
+    ):
+        ax.plot(alpha, [float(row[coefficient]) for row in rows], "o-", label="OpenFOAM")
+        ax.plot(
+            alpha,
+            [float(row[f"experiment_{coefficient}"]) for row in rows],
+            "s--",
+            label="Ladson (1988)",
+        )
+        ax.set(xlabel="Angle of attack (deg)", ylabel=label)
+        ax.grid(alpha=0.25)
+        ax.legend()
+    axes[0].set_title("Lift validation")
+    axes[1].set_title("Drag validation")
+    fig.suptitle("NACA0012 at Re = 5.95 million and M = 0.15")
     fig.savefig(path, dpi=180)
     plt.close(fig)
     return path

@@ -1,0 +1,13 @@
+metric,value
+case_count,5.0
+cl_mean_absolute_error,0.022034554205160078
+cl_root_mean_square_error,0.024847002099630332
+cl_normalized_rmse_percent,1.9516928834836489
+computed_lift_slope_per_rad,6.1679847041562965
+experimental_lift_slope_per_rad,6.024853532363268
+lift_slope_error_percent,2.375678861306434
+cd_mean_absolute_error,0.009141848131000002
+cd_root_mean_square_error,0.010540528725967314
+cd_mean_relative_error_percent,81.09955956754163
+maximum_yplus,4.4805659
+maximum_average_yplus,1.2276368

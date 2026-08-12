@@ -1,0 +1,5 @@
+base: validation_ladson.yaml
+reference_csv: ../data/ladson_1988_table_ix_re5p95m.csv
+case_group: validation_ladson
+output_csv: results/validation_ladson.csv
+angles_deg: [-0.05, 4.04, 8.30, 10.12, 12.12]

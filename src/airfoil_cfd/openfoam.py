@@ -30,6 +30,7 @@ def template_values(config: CaseConfig) -> dict[str, str]:
         "MAX_ITERATIONS": str(config.solver.max_iterations),
         "WRITE_INTERVAL": str(config.solver.write_interval),
         "RESIDUAL_TOLERANCE": f"{config.solver.residual_tolerance:.12g}",
+        "NUT_WALL_FUNCTION": config.solver.nut_wall_function,
     }
 
 
@@ -83,7 +84,14 @@ def set_patch_type(boundary_path: str | Path, patch_name: str, patch_type: str) 
 
 
 def run_case(config: CaseConfig, project_root: str | Path, case_dir: str | Path) -> Path:
-    """Generate, convert, validate, and solve one OpenFOAM case."""
+    """Generate, validate, and solve one OpenFOAM case."""
+    destination = mesh_case(config, project_root, case_dir)
+    run_command(["foamRun"], destination, "log.foamRun")
+    return destination
+
+
+def mesh_case(config: CaseConfig, project_root: str | Path, case_dir: str | Path) -> Path:
+    """Generate, convert, and validate one OpenFOAM mesh without solving."""
     destination = prepare_case(config, project_root, case_dir)
     run_command(
         ["gmsh", "-3", "-format", "msh2", "-o", "airfoil.msh", "airfoil.geo"],
@@ -95,6 +103,11 @@ def run_case(config: CaseConfig, project_root: str | Path, case_dir: str | Path)
     boundary = destination / "constant" / "polyMesh" / "boundary"
     set_patch_type(boundary, "frontAndBack", "empty")
     set_patch_type(boundary, "airfoil", "wall")
-    run_command(["checkMesh", "-allGeometry", "-allTopology"], destination, "log.checkMesh")
-    run_command(["foamRun"], destination, "log.foamRun")
+    run_command(["checkMesh"], destination, "log.checkMesh")
+    check_log = (destination / "log.checkMesh").read_text(encoding="utf-8")
+    if "Mesh OK." not in check_log:
+        raise RuntimeError(f"checkMesh reported quality failures; see {destination / 'log.checkMesh'}")
+    run_command(
+        ["checkMesh", "-allGeometry", "-allTopology"], destination, "log.checkMesh.extended"
+    )
     return destination

@@ -1,0 +1,27 @@
+airfoil: "NACA0012"
+closed_trailing_edge: false
+angle_deg: 10.12
+reynolds: 5950000
+speed: 51.0
+chord: 1.0
+span: 0.1
+density: 1.225
+
+mesh:
+  profile_points: 321
+  farfield_upstream: 15.0
+  farfield_downstream: 25.0
+  farfield_height: 15.0
+  near_size: 0.0015
+  far_size: 0.7
+  refine_distance: 1.5
+  boundary_layer: true
+  first_layer_height: 0.00001
+  layer_thickness: 0.04
+  layer_ratio: 1.2
+
+solver:
+  max_iterations: 2000
+  write_interval: 400
+  residual_tolerance: 1.0e-6
+  nut_wall_function: "nutLowReWallFunction"

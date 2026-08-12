@@ -1,0 +1,19 @@
+base: validation_ladson.yaml
+case_group: validation_mesh_study
+output_csv: results/validation_mesh_study.csv
+levels:
+  coarse:
+    profile_points: 241
+    near_size: 0.003
+    far_size: 0.9
+    refine_distance: 1.2
+  medium:
+    profile_points: 321
+    near_size: 0.0015
+    far_size: 0.7
+    refine_distance: 1.5
+  fine:
+    profile_points: 401
+    near_size: 0.0009
+    far_size: 0.55
+    refine_distance: 1.8

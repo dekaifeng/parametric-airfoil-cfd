@@ -4,13 +4,58 @@ A reproducible Linux workflow for analytic NACA four-digit geometry,
 parameterized Gmsh meshes, steady two-dimensional RANS in OpenFOAM, automated
 angle sweeps, and quantitative verification.
 
-![NACA0012 polar](results/figures/polar.png)
+![NACA0012 wind-tunnel comparison](results/figures/validation_ladson.png)
 
 > The results are numerical predictions from a simplified 2D model. They are
 > not wind-tunnel or flight-test data and are not suitable for safety-critical
 > design decisions.
 
-## Results at a glance
+## Experimental validation
+
+Five cases were run against rows transcribed from Table IX of Ladson's NASA
+TM-4074 for NACA0012 at Mach 0.15 and Reynolds number 5.95 million. The wind
+tunnel used fixed transition near 5% chord; the CFD uses fully turbulent
+Spalart--Allmaras, so this is a traceable comparison rather than a perfectly
+matched transition experiment.
+
+| Angle | Cells | CFD lift | Experiment lift | CFD drag | Experiment drag | Mean y+ |
+|---:|---:|---:|---:|---:|---:|---:|
+| -0.05 deg | 26,663 | -0.0058 | -0.0126 | 0.01066 | 0.00809 | 1.23 |
+| 4.04 deg | 26,663 | 0.4461 | 0.4316 | 0.01284 | 0.00823 | 1.21 |
+| 8.30 deg | 26,663 | 0.9078 | 0.8872 | 0.01965 | 0.01050 | 1.18 |
+| 10.12 deg | 26,663 | 1.0987 | 1.0707 | 0.02419 | 0.01201 | 1.17 |
+| 12.12 deg | 26,663 | 1.3008 | 1.2605 | 0.03051 | 0.01332 | 1.14 |
+
+The lift normalized RMSE is **1.95%**, and the computed lift-curve slope is
+**2.38% above** the experimental slope. Maximum y+ across all five runs is
+4.48. Drag is not validated: its mean relative error is **81.1%**, increasing
+with angle of attack. The repository reports this failure explicitly.
+
+## High-Reynolds-number mesh sensitivity
+
+![Boundary-layer mesh sensitivity](results/figures/validation_mesh_study.png)
+
+At 10.12 degrees, three boundary-layer meshes keep the first-layer height at
+10 micrometres while refining the profile and outer field:
+
+| Level | Cells | Lift | Drag | Mean y+ |
+|---|---:|---:|---:|---:|
+| Coarse | 18,877 | 1.0902 | 0.02764 | 1.19 |
+| Medium | 26,663 | 1.0987 | 0.02419 | 1.17 |
+| Fine | 36,514 | 1.0851 | 0.02228 | 1.16 |
+
+The medium-to-fine changes are 1.25% in lift and 8.60% in drag. Drag decreases
+toward the experiment as the grid is refined, but remains 85.5% high on the
+fine grid. The standard `checkMesh` criterion passes; the extended diagnostic
+flags small cell determinants in the high-aspect-ratio boundary layer. More
+trailing-edge and wake refinement is required before making quantitative drag
+claims.
+
+![Gmsh boundary-layer mesh](results/figures/boundary_layer_mesh.png)
+
+## Baseline parameter sweep
+
+![NACA0012 polar](results/figures/polar.png)
 
 The baseline is a NACA0012 at Re = 1,000,000 with a 30 m/s freestream. Force
 coefficients are averaged over the final 10% of SIMPLE iterations.
@@ -47,17 +92,21 @@ still mesh-sensitive and should not be presented as a high-accuracy result.
 
 ## What is implemented
 
-- Analytic NACA four-digit profiles with cosine-spaced points and a closed
-  trailing edge.
+- Analytic NACA four-digit profiles with cosine-spaced points and selectable
+  standard finite-thickness or closed trailing edges.
 - YAML configuration with validation of geometry, flow, mesh, and solver
   parameters.
 - Gmsh far-field geometry, distance-based airfoil refinement, named physical
   groups, and one-cell extrusion for a 2D OpenFOAM case.
+- Parameterized Gmsh boundary-layer fields, configurable first-cell height,
+  wall treatment, and automated OpenFOAM y+ reporting.
 - Automatic `gmshToFoam` conversion, patch-type correction, full `checkMesh`,
   and checked solver execution with preserved logs.
 - OpenFOAM 14 `incompressibleFluid` with Spalart--Allmaras RANS and integrated
   pressure plus viscous force coefficients.
 - Automated five-angle polar and three-level mesh-sensitivity study.
+- Five-point comparison against traceable NASA wind-tunnel data and a separate
+  three-level high-Reynolds-number boundary-layer mesh study.
 - Thin-airfoil lift-slope sanity check, CSV summaries, and deterministic PNG
   generation.
 - Unit tests for geometry, configuration, transformation, parsing, and
@@ -69,6 +118,7 @@ still mesh-sensitive and should not be presented as a high-accuracy result.
 
 ```text
 configs/              Baseline, angle-sweep, and mesh-study inputs
+data/                 Traceable public experimental data transcription
 docs/                 Methodology, verification, references, limitations
 scripts/              One-command verification and experiment runners
 src/airfoil_cfd/      Geometry, meshing, solver orchestration, analysis, plots
@@ -112,6 +162,9 @@ Individual commands:
 airfoil-cfd prepare --config configs/baseline.yaml
 airfoil-cfd sweep --config configs/sweep.yaml
 airfoil-cfd mesh-study --config configs/mesh_study.yaml
+airfoil-cfd validate --config configs/validation_sweep.yaml
+airfoil-cfd mesh-study --config configs/validation_mesh_study.yaml
+airfoil-cfd validation-report
 airfoil-cfd postprocess cases/naca0012_ap4_re1e06
 ```
 

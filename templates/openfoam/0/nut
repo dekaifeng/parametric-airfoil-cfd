@@ -13,6 +13,6 @@ boundaryField
         type freestream;
         freestreamValue $internalField;
     }
-    airfoil { type nutUSpaldingWallFunction; value uniform 0; }
+    airfoil { type {{NUT_WALL_FUNCTION}}; value uniform 0; }
     frontAndBack { type empty; }
 }

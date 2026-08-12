@@ -24,3 +24,10 @@ def test_symmetric_profile_is_closed_and_symmetric() -> None:
 def test_rejects_bad_designation() -> None:
     with pytest.raises(ValueError):
         parse_naca4("NACA12")
+
+
+def test_standard_profile_has_finite_trailing_edge() -> None:
+    points = naca4_coordinates("0012", 161, closed_trailing_edge=False)
+    assert points[0, 0] == pytest.approx(1.0)
+    assert points[-1, 0] == pytest.approx(1.0)
+    assert points[0, 1] - points[-1, 1] == pytest.approx(0.00252, rel=1.0e-6)

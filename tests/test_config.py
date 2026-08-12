@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from airfoil_cfd.config import CaseConfig, load_config
+from airfoil_cfd.config import CaseConfig, MeshConfig, load_config
 
 
 def test_baseline_config() -> None:
@@ -15,3 +15,8 @@ def test_baseline_config() -> None:
 def test_rejects_invalid_angle() -> None:
     with pytest.raises(ValueError):
         CaseConfig(angle_deg=30).validate()
+
+
+def test_rejects_invalid_boundary_layer() -> None:
+    with pytest.raises(ValueError):
+        CaseConfig(mesh=MeshConfig(first_layer_height=0.1, layer_thickness=0.01)).validate()

@@ -9,7 +9,14 @@
 - E. N. Jacobs, K. E. Ward, and R. M. Pinkerton, *The Characteristics of 78
   Related Airfoil Sections from Tests in the Variable-Density Wind Tunnel*,
   NACA Report 460, 1933: <https://ntrs.nasa.gov/citations/19930091108>
+- C. L. Ladson, *Effects of Independent Variation of Mach and Reynolds Numbers
+  on the Low-Speed Aerodynamic Characteristics of the NACA 0012 Airfoil
+  Section*, NASA TM-4074, 1988:
+  <https://ntrs.nasa.gov/search.jsp?R=19880019495>
+- NASA Langley Turbulence Modeling Resource, NACA0012 numerical validation with
+  the Spalart--Allmaras model:
+  <https://turbmodels.larc.nasa.gov/naca0012numerics_val_sa_withpv.html>
 
-The present repository does not yet digitize or compare against Report 460.
-It is listed as a traceable primary source for a future matched experimental
-validation phase.
+The repository transcribes only selected printed columns from Ladson Table IX.
+The original report remains authoritative. Report 460 is retained as historical
+context and is not used for the quantitative comparison.

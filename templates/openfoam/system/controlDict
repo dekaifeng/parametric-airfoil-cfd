@@ -19,6 +19,15 @@ runTimeModifiable false;
 
 functions
 {
+    wallYPlus
+    {
+        type yPlus;
+        libs ("libfieldFunctionObjects.so");
+        executeControl writeTime;
+        writeControl writeTime;
+        log true;
+    }
+
     forceCoefficients
     {
         type forceCoeffs;

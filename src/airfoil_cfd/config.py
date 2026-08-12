@@ -18,6 +18,10 @@ class MeshConfig:
     near_size: float = 0.006
     far_size: float = 0.8
     refine_distance: float = 1.0
+    boundary_layer: bool = False
+    first_layer_height: float = 2.0e-5
+    layer_thickness: float = 0.03
+    layer_ratio: float = 1.2
 
     def validate(self) -> None:
         if self.profile_points < 41 or self.profile_points % 2 == 0:
@@ -29,11 +33,18 @@ class MeshConfig:
             self.near_size,
             self.far_size,
             self.refine_distance,
+            self.first_layer_height,
+            self.layer_thickness,
+            self.layer_ratio,
         )
         if any(value <= 0 for value in positive):
             raise ValueError("all mesh dimensions must be positive")
         if self.near_size >= self.far_size:
             raise ValueError("near_size must be smaller than far_size")
+        if self.first_layer_height >= self.layer_thickness:
+            raise ValueError("first_layer_height must be smaller than layer_thickness")
+        if self.layer_ratio <= 1:
+            raise ValueError("layer_ratio must be greater than one")
 
 
 @dataclass(frozen=True)
@@ -41,17 +52,22 @@ class SolverConfig:
     max_iterations: int = 1200
     write_interval: int = 200
     residual_tolerance: float = 1.0e-6
+    nut_wall_function: str = "nutUSpaldingWallFunction"
 
     def validate(self) -> None:
         if self.max_iterations <= 0 or self.write_interval <= 0:
             raise ValueError("solver iteration counts must be positive")
         if not 0 < self.residual_tolerance < 1:
             raise ValueError("residual_tolerance must be between zero and one")
+        supported = {"nutUSpaldingWallFunction", "nutLowReWallFunction"}
+        if self.nut_wall_function not in supported:
+            raise ValueError(f"nut_wall_function must be one of {sorted(supported)}")
 
 
 @dataclass(frozen=True)
 class CaseConfig:
     airfoil: str = "NACA0012"
+    closed_trailing_edge: bool = True
     angle_deg: float = 4.0
     reynolds: float = 1.0e6
     speed: float = 30.0
@@ -90,6 +106,7 @@ def load_config(path: str | Path) -> CaseConfig:
         raw: dict[str, Any] = yaml.safe_load(stream) or {}
     config = CaseConfig(
         airfoil=str(raw.get("airfoil", "NACA0012")),
+        closed_trailing_edge=bool(raw.get("closed_trailing_edge", True)),
         angle_deg=float(raw.get("angle_deg", 4.0)),
         reynolds=float(raw.get("reynolds", 1.0e6)),
         speed=float(raw.get("speed", 30.0)),

@@ -23,7 +23,9 @@ def parse_naca4(name: str) -> NACA4:
     return NACA4(int(code[0]) / 100.0, int(code[1]) / 10.0, int(code[2:]) / 100.0)
 
 
-def naca4_coordinates(name: str, n_points: int = 161) -> NDArray[np.float64]:
+def naca4_coordinates(
+    name: str, n_points: int = 161, *, closed_trailing_edge: bool = True
+) -> NDArray[np.float64]:
     """Return a closed clockwise profile starting and ending at the trailing edge.
 
     Cosine spacing concentrates points around the leading edge. The standard
@@ -35,12 +37,13 @@ def naca4_coordinates(name: str, n_points: int = 161) -> NDArray[np.float64]:
     half = (n_points + 1) // 2
     beta = np.linspace(0.0, np.pi, half)
     x = 0.5 * (1.0 - np.cos(beta))
+    trailing_edge_coefficient = -0.1036 if closed_trailing_edge else -0.1015
     yt = 5.0 * profile.thickness * (
         0.2969 * np.sqrt(x)
         - 0.1260 * x
         - 0.3516 * x**2
         + 0.2843 * x**3
-        - 0.1036 * x**4
+        + trailing_edge_coefficient * x**4
     )
 
     yc = np.zeros_like(x)

@@ -12,7 +12,11 @@ def write_gmsh_geo(config: CaseConfig, output: str | Path) -> Path:
     """Write an extruded one-cell-thick 2D external-flow Gmsh model."""
     output_path = Path(output)
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    points = naca4_coordinates(config.airfoil, config.mesh.profile_points) * config.chord
+    points = naca4_coordinates(
+        config.airfoil,
+        config.mesh.profile_points,
+        closed_trailing_edge=config.closed_trailing_edge,
+    ) * config.chord
     half = (config.mesh.profile_points + 1) // 2
     u = config.mesh.farfield_upstream * config.chord
     d = config.mesh.farfield_downstream * config.chord
@@ -32,10 +36,22 @@ def write_gmsh_geo(config: CaseConfig, output: str | Path) -> Path:
     for index, (x, y) in enumerate(points, start=1):
         lines.append(f'Point({index}) = {{{x:.12g}, {y:.12g}, 0, 1.0}};')
     last = len(points)
-    lines.extend(
-        [
+    airfoil_curves = "{1, 2}"
+    airfoil_surfaces = "{out[6], out[7]}"
+    profile_lines = [
             f'Spline(1) = {{1:{half}}};',
-            f'Spline(2) = {{{half}:{last}, 1}};',
+            f'Spline(2) = {{{half}:{last}' + (", 1};" if config.closed_trailing_edge else "};"),
+    ]
+    if config.closed_trailing_edge:
+        inner_loop = 'Curve Loop(21) = {1, 2};'
+    else:
+        profile_lines.append(f'Line(3) = {{{last}, 1}};')
+        inner_loop = 'Curve Loop(21) = {1, 2, 3};'
+        airfoil_curves = "{1, 2, 3}"
+        airfoil_surfaces = "{out[6], out[7], out[8]}"
+    lines.extend(
+        profile_lines
+        + [
             f'Point(1001) = {{-{u:.12g}, -{h:.12g}, 0, 1.0}};',
             f'Point(1002) = {{{d:.12g}, -{h:.12g}, 0, 1.0}};',
             f'Point(1003) = {{{d:.12g}, {h:.12g}, 0, 1.0}};',
@@ -45,7 +61,7 @@ def write_gmsh_geo(config: CaseConfig, output: str | Path) -> Path:
             'Line(12) = {1003, 1004};',
             'Line(13) = {1004, 1001};',
             'Curve Loop(20) = {10, 11, 12, 13};',
-            'Curve Loop(21) = {1, 2};',
+            inner_loop,
             'Plane Surface(1) = {20, 21};',
             'Field[1] = Distance;',
             'Field[1].CurvesList = {1, 2};',
@@ -56,10 +72,26 @@ def write_gmsh_geo(config: CaseConfig, output: str | Path) -> Path:
             f'Field[2].DistMin = {2 * config.mesh.near_size:.12g};',
             f'Field[2].DistMax = {config.mesh.refine_distance:.12g};',
             'Background Field = 2;',
+        ]
+    )
+    if config.mesh.boundary_layer:
+        lines.extend(
+            [
+                'Field[3] = BoundaryLayer;',
+                f'Field[3].CurvesList = {airfoil_curves};',
+                f'Field[3].hwall_n = {config.mesh.first_layer_height:.12g};',
+                f'Field[3].thickness = {config.mesh.layer_thickness:.12g};',
+                f'Field[3].ratio = {config.mesh.layer_ratio:.12g};',
+                'Field[3].Quads = 1;',
+                'BoundaryLayer Field = 3;',
+            ]
+        )
+    lines.extend(
+        [
             f'out[] = Extrude {{0, 0, {z:.12g}}} {{ Surface{{1}}; Layers{{1}}; Recombine; }};',
             'Physical Surface("frontAndBack") = {1, out[0]};',
             'Physical Surface("farfield") = {out[2], out[3], out[4], out[5]};',
-            'Physical Surface("airfoil") = {out[6], out[7]};',
+            f'Physical Surface("airfoil") = {airfoil_surfaces};',
             'Physical Volume("fluid") = {out[1]};',
         ]
     )
