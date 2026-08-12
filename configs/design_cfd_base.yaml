@@ -1,0 +1,32 @@
+airfoil: NACA0012
+closed_trailing_edge: true
+angle_deg: 4.0
+reynolds: 1000000
+speed: 30.0
+chord: 1.0
+span: 0.1
+density: 1.225
+mesh:
+  profile_points: 241
+  farfield_upstream: 12.0
+  farfield_downstream: 22.0
+  farfield_height: 12.0
+  near_size: 0.0025
+  far_size: 0.65
+  refine_distance: 1.2
+  boundary_layer: true
+  first_layer_height: 0.00002
+  layer_thickness: 0.04
+  layer_ratio: 1.2
+  wake_refinement: true
+  trailing_edge_size: 0.0015
+  trailing_edge_length: 0.18
+  trailing_edge_half_height: 0.03
+  wake_size: 0.01
+  wake_length: 3.0
+  wake_half_height: 0.10
+solver:
+  max_iterations: 1600
+  write_interval: 400
+  residual_tolerance: 1.0e-6
+  nut_wall_function: nutLowReWallFunction

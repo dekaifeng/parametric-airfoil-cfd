@@ -12,6 +12,34 @@ angle sweeps, and quantitative verification.
 > not wind-tunnel or flight-test data and are not suitable for safety-critical
 > design decisions.
 
+## Parametric design-space study
+
+Phase 5 turns the geometry generator into a two-stage design workflow. It
+screens 51 discrete NACA four-digit geometries spanning 0--4% camber, four
+camber locations, and 9--15% thickness with thin-airfoil theory, then confirms
+four representative 12%-thick profiles using independently generated low-y+
+OpenFOAM meshes.
+
+![NACA design study](results/figures/design_study.png)
+
+All four RANS cases use 32,947--36,318 cells at 4 degrees and Re = 1 million.
+Maximum y+ is 1.073, every mesh passes `checkMesh`, and the largest lift
+standard deviation over the final 10% of iterations is 2.03e-6.
+
+| Airfoil | CFD lift | Thin-airfoil lift | CFD moment | Pressure drag | Viscous drag |
+|---|---:|---:|---:|---:|---:|
+| NACA0012 | 0.4062 | 0.4386 | -0.00213 | 0.00504 | 0.00862 |
+| NACA1412 | 0.5043 | 0.5525 | 0.02088 | 0.00622 | 0.00874 |
+| NACA2412 | 0.6040 | 0.6664 | 0.04383 | 0.00735 | 0.00874 |
+| NACA4412 | 0.8011 | 0.8942 | 0.08935 | 0.01057 | 0.00892 |
+
+CFD lift follows the analytic trend with R-squared = **0.999995**, while
+thin-airfoil theory overpredicts lift by 0.059 on average. Increasing camber
+from NACA0012 to NACA4412 increases lift by **97.2%**, but pressure drag rises
+by **109.9%** and pitching moment magnitude also increases. The study therefore
+reports a trade space rather than declaring a single optimum. Drag is retained
+as a diagnostic only because earlier phases show that it is not grid-independent.
+
 ## Surface-pressure validation and formal grid uncertainty
 
 Phase 4 compares the converged wall-pressure distribution with the finest-grid
@@ -177,6 +205,10 @@ still mesh-sensitive and should not be presented as a high-accuracy result.
   public NASA FUN3D/CFL3D surface data, and Cp error metrics.
 - Generalized Richardson extrapolation and Grid Convergence Index reporting
   for nonuniform two-dimensional cell-count ratios.
+- Deterministic 51-geometry NACA design-space generation, numerical
+  thin-airfoil screening, and four-case low-y+ RANS confirmation.
+- Separate `design-study` and `design-report` commands so existing expensive
+  CFD cases can be re-analysed without rerunning the solver.
 - Thin-airfoil lift-slope sanity check, CSV summaries, and deterministic PNG
   generation.
 - Unit tests for geometry, configuration, transformation, parsing, and
@@ -237,6 +269,7 @@ airfoil-cfd mesh-study --config configs/validation_mesh_study.yaml
 airfoil-cfd validation-report
 ./scripts/run_phase3.sh
 ./scripts/run_phase4.sh
+./scripts/run_phase5.sh
 airfoil-cfd postprocess cases/naca0012_ap4_re1e06
 ```
 
@@ -249,6 +282,7 @@ airfoil-cfd postprocess cases/naca0012_ap4_re1e06
 - [Drag diagnostics](docs/drag_diagnostics.md)
 - [Surface-pressure validation](docs/surface_pressure.md)
 - [Grid convergence and GCI](docs/grid_convergence.md)
+- [Parametric design study](docs/design_study.md)
 
 ## License
 

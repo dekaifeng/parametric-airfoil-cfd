@@ -27,3 +27,14 @@
 - Results are not suitable for aircraft design approval or safety decisions.
 - The particle GIF visualizes advection through a converged steady field. It is
   not a time-accurate transient simulation and must not be described as one.
+- The 51-design screen uses inviscid thin-airfoil theory: thickness has no
+  aerodynamic effect in that model, and separation and viscous drag are absent.
+- Phase 5 confirms only four profiles at one angle and Reynolds number. It does
+  not establish performance across a flight envelope or validate cambered
+  profiles against experiments.
+- The design study does not optimize total drag. Earlier GCI and validation
+  results show that pressure drag remains mesh-sensitive, so drag is reported
+  only as a comparative diagnostic.
+- The NACA0012 design mesh has maximum non-orthogonality of 78.2 degrees,
+  although the standard OpenFOAM mesh check passes and coefficient tails are
+  stable. Higher-quality structured grids remain desirable.

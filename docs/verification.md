@@ -1,6 +1,6 @@
 # Verification strategy
 
-Verification and validation are separated into ten layers:
+Verification and validation are separated into twelve layers:
 
 1. Unit tests check NACA parsing, geometric closure and symmetry, configuration
    validation, freestream rotation, boundary conversion, and output parsing.
@@ -22,6 +22,11 @@ Verification and validation are separated into ten layers:
    surfaces.
 10. Generalized Richardson extrapolation and GCI quantify fine-grid uncertainty
     for lift and drag with the actual nonuniform cell-count refinement ratios.
+11. Thin-airfoil coefficients are unit-tested against the symmetric 2 pi slope
+    and the known NACA2412 zero-lift angle and quarter-chord moment.
+12. Four camber levels are independently meshed and solved with low-y+ RANS;
+    mesh quality, tail statistics, theory agreement, and force decomposition
+    are recorded rather than relying on a single selected design.
 
 Thin-airfoil theory is not treated as ground truth for viscous RANS. Agreement
 in lift slope only confirms the expected trend in the attached regime.
@@ -40,3 +45,9 @@ from the leading-edge singularity and trailing-edge base. The fine-grid GCI is
 2.40% for lift and 17.98% for drag. Lift convergence is oscillatory, while drag
 is monotonic with an asymptotic ratio of 0.921. Consequently, surface-pressure
 and lift trends are supported, but grid-independent drag is not.
+
+Phase 5 confirms the analytic camber trend with CFD lift R-squared of 0.999995.
+All four meshes pass `checkMesh`, maximum y+ is 1.073, and the maximum lift
+standard deviation over the final 10% of iterations is 2.03e-6. These checks
+support a comparative camber study at the specified operating point, not a
+global aerodynamic optimum.

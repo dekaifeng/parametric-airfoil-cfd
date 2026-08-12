@@ -14,6 +14,12 @@ from airfoil_cfd.analysis import (
     write_metrics,
 )
 from airfoil_cfd.config import load_config
+from airfoil_cfd.design_study import (
+    collect_design_study,
+    design_metrics,
+    plot_design_study,
+    run_design_study,
+)
 from airfoil_cfd.experiments import (
     build_drag_comparison,
     collect_case,
@@ -73,6 +79,10 @@ def build_parser() -> argparse.ArgumentParser:
     surface_cp.add_argument("--cfl3d", required=True, type=Path)
     gci = subparsers.add_parser("gci-report")
     gci.add_argument("--csv", required=True, type=Path)
+    design = subparsers.add_parser("design-study")
+    design.add_argument("--config", required=True, type=Path)
+    design_report = subparsers.add_parser("design-report")
+    design_report.add_argument("--config", required=True, type=Path)
     sweep = subparsers.add_parser("sweep")
     sweep.add_argument("--config", required=True, type=Path)
     mesh_study = subparsers.add_parser("mesh-study")
@@ -188,6 +198,18 @@ def main() -> None:
     if args.command == "gci-report":
         csv_path = args.csv if args.csv.is_absolute() else root / args.csv
         print(write_metrics(gci_metrics(csv_path), root / "results" / "gci_metrics.csv"))
+        return
+    if args.command in {"design-study", "design-report"}:
+        runner = run_design_study if args.command == "design-study" else collect_design_study
+        screening_path, cfd_path = runner(args.config, root)
+        write_metrics(design_metrics(cfd_path), root / "results" / "design_metrics.csv")
+        print(
+            plot_design_study(
+                screening_path,
+                cfd_path,
+                root / "results" / "figures" / "design_study.png",
+            )
+        )
         return
     if args.command == "figures":
         print(plot_geometry(root / "results" / "figures" / "naca_geometry.png"))

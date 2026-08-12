@@ -1,0 +1,6 @@
+base: design_cfd_base.yaml
+angle_deg: 4.0
+camber_percent: [0, 1, 2, 3, 4]
+camber_positions_tenths: [3, 4, 5, 6]
+thickness_percent: [9, 12, 15]
+cfd_airfoils: [NACA0012, NACA1412, NACA2412, NACA4412]

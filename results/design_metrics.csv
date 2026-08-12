@@ -1,0 +1,11 @@
+metric,value
+cfd_case_count,4.0
+lift_theory_mean_absolute_error,0.059043284093161286
+lift_theory_regression_slope,0.8673520655098835
+lift_theory_regression_intercept,0.025582068279848172
+lift_theory_regression_r_squared,0.9999951271713071
+naca4412_lift_gain_percent,97.21024455744653
+maximum_yplus,1.072844
+maximum_cl_tail_std,2.0286640745851923e-06
+viscous_drag_spread,0.00030387608442673103
+pressure_drag_increase_percent,109.94237711427695
