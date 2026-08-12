@@ -20,3 +20,8 @@ def test_rejects_invalid_angle() -> None:
 def test_rejects_invalid_boundary_layer() -> None:
     with pytest.raises(ValueError):
         CaseConfig(mesh=MeshConfig(first_layer_height=0.1, layer_thickness=0.01)).validate()
+
+
+def test_rejects_wake_size_larger_than_far_field() -> None:
+    with pytest.raises(ValueError):
+        CaseConfig(mesh=MeshConfig(wake_size=1.0, far_size=0.8)).validate()

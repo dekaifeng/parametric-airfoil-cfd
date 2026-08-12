@@ -22,6 +22,13 @@ class MeshConfig:
     first_layer_height: float = 2.0e-5
     layer_thickness: float = 0.03
     layer_ratio: float = 1.2
+    wake_refinement: bool = False
+    trailing_edge_size: float = 7.5e-4
+    trailing_edge_length: float = 0.25
+    trailing_edge_half_height: float = 0.04
+    wake_size: float = 0.006
+    wake_length: float = 5.0
+    wake_half_height: float = 0.15
 
     def validate(self) -> None:
         if self.profile_points < 41 or self.profile_points % 2 == 0:
@@ -36,6 +43,12 @@ class MeshConfig:
             self.first_layer_height,
             self.layer_thickness,
             self.layer_ratio,
+            self.trailing_edge_size,
+            self.trailing_edge_length,
+            self.trailing_edge_half_height,
+            self.wake_size,
+            self.wake_length,
+            self.wake_half_height,
         )
         if any(value <= 0 for value in positive):
             raise ValueError("all mesh dimensions must be positive")
@@ -45,6 +58,8 @@ class MeshConfig:
             raise ValueError("first_layer_height must be smaller than layer_thickness")
         if self.layer_ratio <= 1:
             raise ValueError("layer_ratio must be greater than one")
+        if self.trailing_edge_size >= self.far_size or self.wake_size >= self.far_size:
+            raise ValueError("trailing-edge and wake sizes must be smaller than far_size")
 
 
 @dataclass(frozen=True)

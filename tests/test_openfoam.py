@@ -14,6 +14,11 @@ def test_freestream_vector_and_reference_area() -> None:
     assert values["AREA"] == "0.1"
 
 
+def test_quarter_chord_reference_scales_with_chord() -> None:
+    values = template_values(CaseConfig(chord=0.601))
+    assert values["QUARTER_CHORD"] == "0.15025"
+
+
 def test_set_patch_type(tmp_path) -> None:
     boundary = tmp_path / "boundary"
     boundary.write_text(

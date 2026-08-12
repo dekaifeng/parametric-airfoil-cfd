@@ -2,7 +2,13 @@ from pathlib import Path
 
 import pytest
 
-from airfoil_cfd.postprocess import averaged_tail, parse_force_coefficients, parse_yplus_log
+from airfoil_cfd.postprocess import (
+    averaged_force_tail,
+    averaged_tail,
+    parse_force_coefficients,
+    parse_force_components,
+    parse_yplus_log,
+)
 
 
 def test_parse_and_average_coefficients(tmp_path: Path) -> None:
@@ -26,3 +32,16 @@ def test_parse_final_yplus_summary(tmp_path: Path) -> None:
     assert result.minimum == pytest.approx(0.3)
     assert result.maximum == pytest.approx(3.9)
     assert result.average == pytest.approx(1.2)
+
+
+def test_parse_and_average_force_components(tmp_path: Path) -> None:
+    path = tmp_path / "forces.dat"
+    path.write_text(
+        "# Time forces(pressure viscous) moments(pressure viscous)\n"
+        "1 (((2 4 0) (1 2 0)) ((0 0 3) (0 0 1)))\n"
+        "2 (((4 6 0) (3 4 0)) ((0 0 5) (0 0 3)))\n",
+        encoding="utf-8",
+    )
+    result = averaged_force_tail(parse_force_components(path), fraction=1.0)
+    assert result.pressure == pytest.approx((3, 5, 0))
+    assert result.viscous == pytest.approx((2, 3, 0))

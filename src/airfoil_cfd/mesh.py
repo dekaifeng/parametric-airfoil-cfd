@@ -71,9 +71,46 @@ def write_gmsh_geo(config: CaseConfig, output: str | Path) -> Path:
             f'Field[2].SizeMax = {config.mesh.far_size:.12g};',
             f'Field[2].DistMin = {2 * config.mesh.near_size:.12g};',
             f'Field[2].DistMax = {config.mesh.refine_distance:.12g};',
-            'Background Field = 2;',
         ]
     )
+    background_fields = [2]
+    if config.mesh.wake_refinement:
+        te_start = config.chord * (1.0 - config.mesh.trailing_edge_length)
+        te_end = config.chord * (1.0 + config.mesh.trailing_edge_length)
+        te_height = config.chord * config.mesh.trailing_edge_half_height
+        wake_end = config.chord * (1.0 + config.mesh.wake_length)
+        wake_height = config.chord * config.mesh.wake_half_height
+        lines.extend(
+            [
+                'Field[4] = Box;',
+                f'Field[4].VIn = {config.mesh.trailing_edge_size:.12g};',
+                f'Field[4].VOut = {config.mesh.far_size:.12g};',
+                f'Field[4].XMin = {te_start:.12g};',
+                f'Field[4].XMax = {te_end:.12g};',
+                f'Field[4].YMin = {-te_height:.12g};',
+                f'Field[4].YMax = {te_height:.12g};',
+                'Field[4].Thickness = 0.05;',
+                'Field[5] = Box;',
+                f'Field[5].VIn = {config.mesh.wake_size:.12g};',
+                f'Field[5].VOut = {config.mesh.far_size:.12g};',
+                f'Field[5].XMin = {config.chord:.12g};',
+                f'Field[5].XMax = {wake_end:.12g};',
+                f'Field[5].YMin = {-wake_height:.12g};',
+                f'Field[5].YMax = {wake_height:.12g};',
+                'Field[5].Thickness = 0.2;',
+            ]
+        )
+        background_fields.extend((4, 5))
+    if len(background_fields) == 1:
+        lines.append('Background Field = 2;')
+    else:
+        lines.extend(
+            [
+                'Field[6] = Min;',
+                f'Field[6].FieldsList = {{{", ".join(map(str, background_fields))}}};',
+                'Background Field = 6;',
+            ]
+        )
     if config.mesh.boundary_layer:
         lines.extend(
             [
@@ -83,9 +120,16 @@ def write_gmsh_geo(config: CaseConfig, output: str | Path) -> Path:
                 f'Field[3].thickness = {config.mesh.layer_thickness:.12g};',
                 f'Field[3].ratio = {config.mesh.layer_ratio:.12g};',
                 'Field[3].Quads = 1;',
-                'BoundaryLayer Field = 3;',
             ]
         )
+        if config.closed_trailing_edge:
+            lines.extend(
+                [
+                    'Field[3].FanPointsList = {1};',
+                    'Field[3].FanPointsSizesList = {7};',
+                ]
+            )
+        lines.append('BoundaryLayer Field = 3;')
     lines.extend(
         [
             f'out[] = Extrude {{0, 0, {z:.12g}}} {{ Surface{{1}}; Layers{{1}}; Recombine; }};',

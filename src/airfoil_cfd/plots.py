@@ -19,8 +19,12 @@ matplotlib.use("Agg")
 def _read_csv(path: str | Path) -> list[dict[str, float | str]]:
     with Path(path).open(encoding="utf-8") as stream:
         rows = list(csv.DictReader(stream))
+    strings = {"case", "airfoil", "level", "source"}
     return [
-        {key: (float(value) if key not in {"case", "airfoil", "level"} else value) for key, value in row.items()}
+        {
+            key: (value if key in strings else float(value) if value else float("nan"))
+            for key, value in row.items()
+        }
         for row in rows
     ]
 
@@ -162,6 +166,34 @@ def plot_validation(csv_path: str | Path, destination: str | Path) -> Path:
     axes[0].set_title("Lift validation")
     axes[1].set_title("Drag validation")
     fig.suptitle("NACA0012 at Re = 5.95 million and M = 0.15")
+    fig.savefig(path, dpi=180)
+    plt.close(fig)
+    return path
+
+
+def plot_drag_decomposition(csv_path: str | Path, destination: str | Path) -> Path:
+    rows = _read_csv(csv_path)
+    labels = [str(row["source"]) for row in rows]
+    pressure = np.array([float(row["cd_pressure"]) for row in rows])
+    viscous = np.array([float(row["cd_viscous"]) for row in rows])
+    lift = np.array([float(row["cl"]) for row in rows])
+    x = np.arange(len(rows))
+    path = Path(destination)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig, axes = plt.subplots(1, 2, figsize=(9.5, 4.1), constrained_layout=True)
+    axes[0].bar(x, pressure, label="Pressure drag", color="#4472c4")
+    axes[0].bar(x, viscous, bottom=pressure, label="Viscous drag", color="#ed7d31")
+    axes[0].axhline(0.01201, color="0.2", linestyle="--", label="Ladson total drag")
+    axes[0].set(ylabel="$C_D$", title="Drag decomposition")
+    axes[0].legend(fontsize=8)
+    axes[1].bar(x, lift, color="#70ad47")
+    axes[1].axhline(1.0707, color="0.2", linestyle="--", label="Ladson lift")
+    axes[1].set(ylabel="$C_L$", title="Lift comparison")
+    axes[1].legend(fontsize=8)
+    for ax in axes:
+        ax.set_xticks(x, labels, rotation=12)
+        ax.grid(axis="y", alpha=0.25)
+    fig.suptitle("NACA0012 trailing-edge sensitivity and NASA reference")
     fig.savefig(path, dpi=180)
     plt.close(fig)
     return path

@@ -38,12 +38,25 @@ functions
         log true;
         rho rhoInf;
         rhoInf {{DENSITY}};
-        CofR (0.25 0 0);
+        CofR ({{QUARTER_CHORD}} 0 0);
         liftDir {{LIFT_DIR}};
         dragDir {{DRAG_DIR}};
         pitchAxis (0 0 1);
         magUInf {{SPEED}};
         lRef {{CHORD}};
         Aref {{AREA}};
+    }
+
+    forceComponents
+    {
+        type forces;
+        libs ("libforces.so");
+        writeControl timeStep;
+        writeInterval 1;
+        patches (airfoil);
+        log false;
+        rho rhoInf;
+        rhoInf {{DENSITY}};
+        CofR ({{QUARTER_CHORD}} 0 0);
     }
 }

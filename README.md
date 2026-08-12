@@ -6,9 +6,39 @@ angle sweeps, and quantitative verification.
 
 ![NACA0012 wind-tunnel comparison](results/figures/validation_ladson.png)
 
+![Steady-field particle visualization](results/figures/steady_flow_particles.gif)
+
 > The results are numerical predictions from a simplified 2D model. They are
 > not wind-tunnel or flight-test data and are not suitable for safety-critical
 > design decisions.
+
+## Drag diagnosis and flow visualization
+
+Phase 3 adds independent trailing-edge and wake refinement, pressure/viscous
+force decomposition, corrected quarter-chord moments, VTK field export, and
+deterministic flow visualization.
+
+![Drag decomposition](results/figures/drag_decomposition.png)
+
+At approximately 10 degrees and Re = 5.95 million:
+
+| Model | Cells | Lift | Moment about c/4 | Pressure drag | Viscous drag | Total drag |
+|---|---:|---:|---:|---:|---:|---:|
+| Finite trailing edge | 42,338 | 1.0931 | 0.00677 | 0.01666 | 0.00640 | 0.02306 |
+| Closed trailing edge | 43,904 | 1.0393 | -0.00505 | 0.01473 | 0.00633 | 0.02106 |
+| NASA SA reference | - | 1.0913 | 0.00678 | 0.00601 | 0.00620 | 0.01222 |
+
+The finite-trailing-edge viscous drag is only 3.1% above the NASA numerical
+reference, while pressure drag is 177% high. Closing the trailing edge reduces
+pressure drag by 0.00193 but also moves lift below the experiment. This isolates
+pressure recovery, trailing-edge geometry, and unstructured spatial resolution
+as the remaining drag problem; it does not justify selecting the geometry that
+happens to produce the lower total drag.
+
+![Pressure and velocity fields](results/figures/flow_fields.png)
+
+The GIF advects visualization particles through one converged steady RANS
+velocity field. It is explicitly not a time-accurate or unsteady CFD solution.
 
 ## Experimental validation
 
@@ -17,6 +47,10 @@ TM-4074 for NACA0012 at Mach 0.15 and Reynolds number 5.95 million. The wind
 tunnel used fixed transition near 5% chord; the CFD uses fully turbulent
 Spalart--Allmaras, so this is a traceable comparison rather than a perfectly
 matched transition experiment.
+
+The Phase 2 CFD is nondimensionalized with a unit chord and matches Reynolds
+number. Its incompressible solver does not model Mach-number effects; 51 m/s is
+used to reproduce the test speed, while Mach 0.15 identifies the source data.
 
 | Angle | Cells | CFD lift | Experiment lift | CFD drag | Experiment drag | Mean y+ |
 |---:|---:|---:|---:|---:|---:|---:|
@@ -100,6 +134,8 @@ still mesh-sensitive and should not be presented as a high-accuracy result.
   groups, and one-cell extrusion for a 2D OpenFOAM case.
 - Parameterized Gmsh boundary-layer fields, configurable first-cell height,
   wall treatment, and automated OpenFOAM y+ reporting.
+- Independent trailing-edge and rectangular wake-refinement zones, including
+  a fan topology for stable boundary-layer meshing at a sharp trailing edge.
 - Automatic `gmshToFoam` conversion, patch-type correction, full `checkMesh`,
   and checked solver execution with preserved logs.
 - OpenFOAM 14 `incompressibleFluid` with Spalart--Allmaras RANS and integrated
@@ -107,6 +143,8 @@ still mesh-sensitive and should not be presented as a high-accuracy result.
 - Automated five-angle polar and three-level mesh-sensitivity study.
 - Five-point comparison against traceable NASA wind-tunnel data and a separate
   three-level high-Reynolds-number boundary-layer mesh study.
+- Pressure and viscous force decomposition, quarter-chord moment verification,
+  VTK export, contour/streamline plotting, and a 72-frame particle GIF.
 - Thin-airfoil lift-slope sanity check, CSV summaries, and deterministic PNG
   generation.
 - Unit tests for geometry, configuration, transformation, parsing, and
@@ -165,6 +203,7 @@ airfoil-cfd mesh-study --config configs/mesh_study.yaml
 airfoil-cfd validate --config configs/validation_sweep.yaml
 airfoil-cfd mesh-study --config configs/validation_mesh_study.yaml
 airfoil-cfd validation-report
+./scripts/run_phase3.sh
 airfoil-cfd postprocess cases/naca0012_ap4_re1e06
 ```
 
@@ -174,6 +213,7 @@ airfoil-cfd postprocess cases/naca0012_ap4_re1e06
 - [Verification strategy](docs/verification.md)
 - [References](docs/references.md)
 - [Limitations](docs/limitations.md)
+- [Drag diagnostics](docs/drag_diagnostics.md)
 
 ## License
 

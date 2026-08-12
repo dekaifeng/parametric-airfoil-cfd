@@ -13,9 +13,24 @@ from airfoil_cfd.analysis import (
     write_metrics,
 )
 from airfoil_cfd.config import load_config
-from airfoil_cfd.experiments import run_angle_sweep, run_mesh_study, run_validation_study
-from airfoil_cfd.openfoam import mesh_case, prepare_case, run_case
-from airfoil_cfd.plots import plot_geometry, plot_mesh, plot_mesh_study, plot_polar, plot_validation
+from airfoil_cfd.experiments import (
+    build_drag_comparison,
+    collect_case,
+    run_angle_sweep,
+    run_mesh_study,
+    run_validation_study,
+    write_rows,
+)
+from airfoil_cfd.flow_visualization import animate_particle_advection, plot_flow_fields
+from airfoil_cfd.openfoam import mesh_case, prepare_case, run_case, run_command
+from airfoil_cfd.plots import (
+    plot_drag_decomposition,
+    plot_geometry,
+    plot_mesh,
+    plot_mesh_study,
+    plot_polar,
+    plot_validation,
+)
 from airfoil_cfd.postprocess import averaged_tail, find_coefficient_file, parse_force_coefficients
 
 
@@ -32,6 +47,17 @@ def build_parser() -> argparse.ArgumentParser:
         command.add_argument("--case-dir", type=Path)
     post = subparsers.add_parser("postprocess")
     post.add_argument("case_dir", type=Path)
+    case_report = subparsers.add_parser("case-report")
+    case_report.add_argument("--config", required=True, type=Path)
+    case_report.add_argument("--case-dir", required=True, type=Path)
+    case_report.add_argument("--output", required=True, type=Path)
+    visualize = subparsers.add_parser("visualize")
+    visualize.add_argument("--config", required=True, type=Path)
+    visualize.add_argument("--case-dir", required=True, type=Path)
+    drag_report = subparsers.add_parser("drag-report")
+    drag_report.add_argument("--finite", required=True, type=Path)
+    drag_report.add_argument("--closed", required=True, type=Path)
+    drag_report.add_argument("--reference", required=True, type=Path)
     sweep = subparsers.add_parser("sweep")
     sweep.add_argument("--config", required=True, type=Path)
     mesh_study = subparsers.add_parser("mesh-study")
@@ -91,6 +117,39 @@ def main() -> None:
         )
         print(metrics_path)
         print(plot_validation(csv_path, root / "results" / "figures" / "validation_ladson.png"))
+        return
+    if args.command == "case-report":
+        config = load_config(args.config)
+        output = args.output if args.output.is_absolute() else root / args.output
+        case_dir = args.case_dir if args.case_dir.is_absolute() else root / args.case_dir
+        print(write_rows([collect_case(config, case_dir)], output))
+        return
+    if args.command == "visualize":
+        config = load_config(args.config)
+        case_dir = args.case_dir if args.case_dir.is_absolute() else root / args.case_dir
+        run_command(["foamToVTK", "-latestTime", "-ascii"], case_dir, "log.foamToVTK")
+        vtk_files = sorted((case_dir / "VTK").glob("*.vtk"))
+        if not vtk_files:
+            raise FileNotFoundError("foamToVTK did not generate an internal-field VTK file")
+        figures = root / "results" / "figures"
+        print(plot_flow_fields(vtk_files[-1], config, figures / "flow_fields.png"))
+        print(
+            animate_particle_advection(
+                vtk_files[-1], config, figures / "steady_flow_particles.gif"
+            )
+        )
+        return
+    if args.command == "drag-report":
+        def resolve(path: Path) -> Path:
+            return path if path.is_absolute() else root / path
+
+        csv_path = build_drag_comparison(
+            resolve(args.finite),
+            resolve(args.closed),
+            resolve(args.reference),
+            root / "results" / "drag_decomposition.csv",
+        )
+        print(plot_drag_decomposition(csv_path, root / "results" / "figures" / "drag_decomposition.png"))
         return
     if args.command == "figures":
         print(plot_geometry(root / "results" / "figures" / "naca_geometry.png"))

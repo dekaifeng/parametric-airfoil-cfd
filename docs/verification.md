@@ -13,6 +13,10 @@ Verification and validation are separated into six layers:
    Mach 0.15 and Re = 5.95 million.
 6. A separate three-level boundary-layer mesh study at 10.12 degrees reports
    coefficient sensitivity while holding the first-layer height fixed.
+7. Finite and closed trailing-edge cases isolate pressure and viscous drag and
+   are compared with the NASA SA numerical component reference.
+8. Mixed-cell VTK front-plane extraction and triangulation have a unit test;
+   generated PNG and 72-frame GIF artifacts are visually inspected.
 
 Thin-airfoil theory is not treated as ground truth for viscous RANS. Agreement
 in lift slope only confirms the expected trend in the attached regime.
@@ -21,3 +25,7 @@ The experimental comparison validates the attached-flow lift trend, with a
 drag: mean relative error is 81.1%, and medium-to-fine drag change is still
 8.60%. The fixed grit transition in the experiment is also not reproduced by
 the fully turbulent model.
+
+Phase 3 shows that viscous drag is within about 2--3% of the NASA numerical
+reference, whereas pressure drag is 145--177% high. This is diagnostic evidence,
+not a claim of drag validation.

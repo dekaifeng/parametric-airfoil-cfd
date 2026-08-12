@@ -26,6 +26,7 @@ def template_values(config: CaseConfig) -> dict[str, str]:
         "NU": f"{config.kinematic_viscosity:.12g}",
         "NU_TILDA": f"{3 * config.kinematic_viscosity:.12g}",
         "CHORD": f"{config.chord:.12g}",
+        "QUARTER_CHORD": f"{0.25 * config.chord:.12g}",
         "AREA": f"{config.chord * config.span:.12g}",
         "MAX_ITERATIONS": str(config.solver.max_iterations),
         "WRITE_INTERVAL": str(config.solver.write_interval),

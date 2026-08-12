@@ -10,3 +10,12 @@ NACA0012 trailing edge. Only the four printed columns needed for validation
 are reproduced. The repository does not imply that NASA endorses this work.
 
 Primary source: <https://ntrs.nasa.gov/search.jsp?R=19880019495>
+
+`nasa_tmr_sa_alpha10_reference.csv` records the representative grid-converged
+values published by the NASA Langley Turbulence Modeling Resource for its
+NACA0012 Spalart--Allmaras numerical benchmark at Mach 0.15, Reynolds number
+6 million, and 10 degrees. The benchmark uses a sharp trailing edge and is a
+numerical reference, not experimental data.
+
+Primary source:
+<https://turbmodels.larc.nasa.gov/naca0012numerics_val_sa_withpv.html>

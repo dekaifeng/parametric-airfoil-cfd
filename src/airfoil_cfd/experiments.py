@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import math
 import re
 from dataclasses import replace
 from pathlib import Path
@@ -12,9 +13,12 @@ import yaml
 from airfoil_cfd.config import CaseConfig, load_config
 from airfoil_cfd.openfoam import run_case
 from airfoil_cfd.postprocess import (
+    averaged_force_tail,
     averaged_tail,
     find_coefficient_file,
+    find_force_file,
     parse_force_coefficients,
+    parse_force_components,
     parse_yplus_log,
 )
 
@@ -55,6 +59,19 @@ def collect_case(config: CaseConfig, case_dir: Path) -> dict[str, float | int | 
             yplus_max=yplus.maximum,
             yplus_average=yplus.average,
         )
+    try:
+        forces = averaged_force_tail(parse_force_components(find_force_file(case_dir)))
+    except FileNotFoundError:
+        return row
+    angle = math.radians(config.angle_deg)
+    drag_direction = (math.cos(angle), math.sin(angle), 0.0)
+    dynamic_force = 0.5 * config.density * config.speed**2 * config.chord * config.span
+    pressure_drag = sum(a * b for a, b in zip(forces.pressure, drag_direction, strict=True))
+    viscous_drag = sum(a * b for a, b in zip(forces.viscous, drag_direction, strict=True))
+    row.update(
+        cd_pressure=pressure_drag / dynamic_force,
+        cd_viscous=viscous_drag / dynamic_force,
+    )
     return row
 
 
@@ -125,3 +142,43 @@ def run_validation_study(study_path: str | Path, project_root: str | Path) -> Pa
         )
         rows.append(row)
     return write_rows(rows, root / raw.get("output_csv", "results/validation.csv"))
+
+
+def build_drag_comparison(
+    finite_path: str | Path,
+    closed_path: str | Path,
+    reference_path: str | Path,
+    destination: str | Path,
+) -> Path:
+    """Combine trailing-edge variants with the NASA numerical reference."""
+    rows: list[dict[str, str | float]] = []
+    for label, path in (("Finite TE", finite_path), ("Closed TE", closed_path)):
+        with Path(path).open(encoding="utf-8") as stream:
+            row = next(csv.DictReader(stream))
+        rows.append(
+            {
+                "source": label,
+                "angle_deg": float(row["angle_deg"]),
+                "cells": float(row["cells"]),
+                "cl": float(row["cl"]),
+                "cd": float(row["cd"]),
+                "cd_pressure": float(row["cd_pressure"]),
+                "cd_viscous": float(row["cd_viscous"]),
+                "cm": float(row["cm"]),
+            }
+        )
+    with Path(reference_path).open(encoding="utf-8") as stream:
+        reference = next(csv.DictReader(stream))
+    rows.append(
+        {
+            "source": reference["source"],
+            "angle_deg": float(reference["angle_deg"]),
+            "cells": "",
+            "cl": float(reference["cl"]),
+            "cd": float(reference["cd"]),
+            "cd_pressure": float(reference["cd_pressure"]),
+            "cd_viscous": float(reference["cd_viscous"]),
+            "cm": float(reference["cm"]),
+        }
+    )
+    return write_rows(rows, destination)
