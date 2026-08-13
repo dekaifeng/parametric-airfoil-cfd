@@ -1,0 +1,6 @@
+base: design_cfd_base.yaml
+airfoils: [NACA0012, NACA1412, NACA2412, NACA4412]
+angles_deg: [0.0, 4.0, 8.0]
+reuse_design_angle_deg: 4.0
+minimum_design_cl: 0.55
+maximum_abs_cm: 0.06

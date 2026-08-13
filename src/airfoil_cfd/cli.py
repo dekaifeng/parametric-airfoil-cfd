@@ -6,6 +6,8 @@ import argparse
 import json
 from pathlib import Path
 
+import yaml
+
 from airfoil_cfd.analysis import (
     gci_metrics,
     mesh_verification,
@@ -30,6 +32,13 @@ from airfoil_cfd.experiments import (
 )
 from airfoil_cfd.flow_visualization import animate_particle_advection, plot_flow_fields
 from airfoil_cfd.openfoam import mesh_case, prepare_case, run_case, run_command
+from airfoil_cfd.operating_envelope import (
+    collect_operating_envelope,
+    envelope_metrics,
+    envelope_summary,
+    plot_operating_envelope,
+    run_operating_envelope,
+)
 from airfoil_cfd.plots import (
     plot_drag_decomposition,
     plot_geometry,
@@ -83,6 +92,10 @@ def build_parser() -> argparse.ArgumentParser:
     design.add_argument("--config", required=True, type=Path)
     design_report = subparsers.add_parser("design-report")
     design_report.add_argument("--config", required=True, type=Path)
+    envelope = subparsers.add_parser("operating-envelope")
+    envelope.add_argument("--config", required=True, type=Path)
+    envelope_report = subparsers.add_parser("envelope-report")
+    envelope_report.add_argument("--config", required=True, type=Path)
     sweep = subparsers.add_parser("sweep")
     sweep.add_argument("--config", required=True, type=Path)
     mesh_study = subparsers.add_parser("mesh-study")
@@ -208,6 +221,33 @@ def main() -> None:
                 screening_path,
                 cfd_path,
                 root / "results" / "figures" / "design_study.png",
+            )
+        )
+        return
+    if args.command in {"operating-envelope", "envelope-report"}:
+        config_path = args.config if args.config.is_absolute() else root / args.config
+        runner = (
+            run_operating_envelope
+            if args.command == "operating-envelope"
+            else collect_operating_envelope
+        )
+        csv_path = runner(config_path, root)
+        raw = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
+        summary = envelope_summary(
+            csv_path,
+            design_angle_deg=float(raw.get("reuse_design_angle_deg", 4.0)),
+            minimum_design_cl=float(raw.get("minimum_design_cl", 0.55)),
+            maximum_abs_cm=float(raw.get("maximum_abs_cm", 0.06)),
+        )
+        write_rows(summary, root / "results" / "operating_envelope_summary.csv")
+        write_metrics(
+            envelope_metrics(summary), root / "results" / "operating_envelope_metrics.csv"
+        )
+        print(
+            plot_operating_envelope(
+                csv_path,
+                summary,
+                root / "results" / "figures" / "operating_envelope.png",
             )
         )
         return

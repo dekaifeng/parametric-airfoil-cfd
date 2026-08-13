@@ -38,3 +38,11 @@
 - The NACA0012 design mesh has maximum non-orthogonality of 78.2 degrees,
   although the standard OpenFOAM mesh check passes and coefficient tails are
   stable. Higher-quality structured grids remain desirable.
+- The operating envelope contains only 0, 4, and 8 degrees at one Reynolds
+  number. It characterizes an attached-flow trend, not stall, transition,
+  Reynolds-number sensitivity, gust response, or a complete flight envelope.
+- The NACA2412 selection depends on two user-declared thresholds. Different
+  lift or moment requirements can produce a different candidate, so it must be
+  described as a constrained decision rather than an inherent best airfoil.
+- OpenFOAM moment values use the repository's configured sign convention;
+  only absolute moment enters the Phase 6 constraint.

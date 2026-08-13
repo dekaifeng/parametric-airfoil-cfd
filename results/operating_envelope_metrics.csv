@@ -1,0 +1,6 @@
+metric,value
+airfoil_count,4.0
+balanced_candidate_count,1.0
+minimum_lift_curve_r_squared,0.9995931279497702
+maximum_yplus,1.3744256
+maximum_cl_tail_std,2.3391270165126924e-05

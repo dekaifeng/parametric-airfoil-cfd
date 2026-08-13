@@ -12,6 +12,31 @@ angle sweeps, and quantitative verification.
 > not wind-tunnel or flight-test data and are not suitable for safety-critical
 > design decisions.
 
+## Multi-condition operating envelope
+
+Phase 6 extends the design comparison to 12 operating points: four selected
+airfoils at 0, 4, and 8 degrees, all at Re = 1 million. It reuses the identical
+4-degree Phase 5 cases and runs eight additional low-y+ OpenFOAM simulations.
+
+![NACA operating envelope](results/figures/operating_envelope.png)
+
+The decision rule is declared in configuration before analysis: lift at 4
+degrees must be at least 0.55, and maximum absolute OpenFOAM moment across the
+three angles must not exceed 0.06. Only NACA2412 passes both constraints.
+
+| Airfoil | Lift slope/deg | Lift-fit R-squared | Lift at 4 deg | Max abs moment | Decision |
+|---|---:|---:|---:|---:|---|
+| NACA0012 | 0.0998 | 0.99987 | 0.4062 | 0.0054 | Lift constraint fails |
+| NACA1412 | 0.1002 | 0.99993 | 0.5043 | 0.0225 | Lift constraint fails |
+| NACA2412 | 0.0980 | 0.99979 | 0.6040 | 0.0462 | **Passes both** |
+| NACA4412 | 0.0969 | 0.99959 | 0.8011 | 0.0914 | Moment constraint fails |
+
+All eight new meshes pass `checkMesh`. Across all 12 points, maximum y+ is
+1.374 and the largest final-tail lift standard deviation is 2.34e-5. The
+result identifies a transparent balanced candidate for the stated operating
+point and constraints; it is not a global optimum and does not use the still
+mesh-sensitive drag coefficient as an objective.
+
 ## Parametric design-space study
 
 Phase 5 turns the geometry generator into a two-stage design workflow. It
@@ -209,6 +234,9 @@ still mesh-sensitive and should not be presented as a high-accuracy result.
   thin-airfoil screening, and four-case low-y+ RANS confirmation.
 - Separate `design-study` and `design-report` commands so existing expensive
   CFD cases can be re-analysed without rerunning the solver.
+- A 12-point operating-envelope workflow with automatic reuse of identical
+  design cases, lift-curve fitting, convergence statistics, and explicit
+  lift/moment constraint evaluation.
 - Thin-airfoil lift-slope sanity check, CSV summaries, and deterministic PNG
   generation.
 - Unit tests for geometry, configuration, transformation, parsing, and
@@ -270,6 +298,7 @@ airfoil-cfd validation-report
 ./scripts/run_phase3.sh
 ./scripts/run_phase4.sh
 ./scripts/run_phase5.sh
+./scripts/run_phase6.sh
 airfoil-cfd postprocess cases/naca0012_ap4_re1e06
 ```
 
@@ -283,6 +312,7 @@ airfoil-cfd postprocess cases/naca0012_ap4_re1e06
 - [Surface-pressure validation](docs/surface_pressure.md)
 - [Grid convergence and GCI](docs/grid_convergence.md)
 - [Parametric design study](docs/design_study.md)
+- [Operating-envelope study](docs/operating_envelope.md)
 
 ## License
 
