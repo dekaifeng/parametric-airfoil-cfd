@@ -1,5 +1,14 @@
 # Parametric Airfoil CFD
 
+## Project timeline and provenance
+
+| Milestone | Date | Scope |
+|---|---|---|
+| Original academic-project context | Feb–Jun 2025 | Parametric airfoil CFD study and related first-author conference-paper work. |
+| Independent reproducible implementation and extension | Aug 2026 | Built and released the public OpenFOAM/Gmsh workflow, verification cases, automated studies, and documentation. |
+
+These dates distinguish the original academic work from the later public portfolio implementation; the GitHub repository date refers only to the independent build and extension.
+
 A reproducible Linux workflow for analytic NACA four-digit geometry,
 parameterized Gmsh meshes, steady two-dimensional RANS in OpenFOAM, automated
 angle sweeps, and quantitative verification.
