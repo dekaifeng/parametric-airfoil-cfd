@@ -4,10 +4,10 @@
 
 | Milestone | Date | Scope |
 |---|---|---|
-| Original academic-project context | Feb–Jun 2025 | Parametric airfoil CFD study and related first-author conference-paper work. |
-| Independent reproducible implementation and extension | Aug 2026 | Built and released the public OpenFOAM/Gmsh workflow, verification cases, automated studies, and documentation. |
+| Academic research experience | Feb–Jun 2025 | I completed the parametric airfoil CFD study and related first-author conference-paper work. |
+| Public implementation and extension | Aug 2026 | I independently built and released the OpenFOAM/Gmsh workflow, verification cases, automated studies, and documentation. |
 
-These dates distinguish the original academic work from the later public portfolio implementation; the GitHub repository date refers only to the independent build and extension.
+The repository builds directly on my academic CFD work; the geometry, meshing, automation, validation, and documentation here are my public engineering implementation.
 
 A reproducible Linux workflow for analytic NACA four-digit geometry,
 parameterized Gmsh meshes, steady two-dimensional RANS in OpenFOAM, automated
@@ -17,9 +17,11 @@ angle sweeps, and quantitative verification.
 
 ![Steady-field particle visualization](results/figures/steady_flow_particles.gif)
 
-> The results are numerical predictions from a simplified 2D model. They are
-> not wind-tunnel or flight-test data and are not suitable for safety-critical
-> design decisions.
+> **My contribution and validation boundary:** I implemented the parametric
+> geometry, Gmsh/OpenFOAM workflow, automated sweeps, NASA comparisons,
+> grid-convergence analysis, operating-envelope study, and visualizations.
+> Results are numerical predictions from simplified 2D models; wind-tunnel,
+> flight-test, and safety-critical validation are outside the repository scope.
 
 ## Multi-condition operating envelope
 
