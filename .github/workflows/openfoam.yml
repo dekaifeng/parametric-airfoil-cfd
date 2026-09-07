@@ -22,7 +22,7 @@ jobs:
         run: |
           curl --fail --location --retry 3 https://dl.openfoam.org/gpg.key -o /tmp/openfoam.asc
           sudo install -m 644 /tmp/openfoam.asc /usr/share/keyrings/openfoam.asc
-          echo 'deb [signed-by=/usr/share/keyrings/openfoam.asc] https://dl.openfoam.org/ubuntu jammy main' | sudo tee /etc/apt/sources.list.d/openfoam.list
+          echo 'deb [signed-by=/usr/share/keyrings/openfoam.asc] http://dl.openfoam.org/ubuntu jammy main' | sudo tee /etc/apt/sources.list.d/openfoam.list
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends openfoam14 gmsh
           python -m pip install -e '.[dev]'
