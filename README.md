@@ -1,5 +1,12 @@
 # Parametric Airfoil CFD
 
+Generate NACA geometry, mesh it with Gmsh, and verify OpenFOAM predictions.
+[Quick start](#quick-start) · [drag diagnosis](docs/drag_diagnostics.md) ·
+[solver CI](https://github.com/dekaifeng/parametric-airfoil-cfd/actions/workflows/openfoam.yml).
+
+The new controlled drag study isolates tail, wake, wall-spacing and farfield
+effects. It does not change the published drag-error or grid-independence claims.
+
 ## Project timeline and provenance
 
 | Milestone | Date | Scope |
