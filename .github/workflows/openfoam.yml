@@ -1,0 +1,48 @@
+name: OpenFOAM integration
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      full_study:
+        description: Run the five controlled drag cases after the smoke case
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  solver:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: Install Foundation OpenFOAM 14 and Gmsh
+        run: |
+          curl --fail --location --retry 3 https://dl.openfoam.org/gpg.key -o /tmp/openfoam.asc
+          sudo install -m 644 /tmp/openfoam.asc /usr/share/keyrings/openfoam.asc
+          echo 'deb [signed-by=/usr/share/keyrings/openfoam.asc] https://dl.openfoam.org/ubuntu jammy main' | sudo tee /etc/apt/sources.list.d/openfoam.list
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends openfoam14 gmsh
+          python -m pip install -e '.[dev]'
+      - name: Solve and collect a baseline case
+        run: |
+          source /opt/openfoam14/etc/bashrc
+          mkdir -p tmp/solver-evidence
+          python -m pip freeze > tmp/solver-evidence/requirements.txt
+          dpkg-query -W openfoam14 gmsh > tmp/solver-evidence/solver-versions.txt
+          git rev-parse HEAD > tmp/solver-evidence/git-sha.txt
+          airfoil-cfd run --config configs/baseline.yaml --case-dir tmp/solver-evidence/baseline
+          airfoil-cfd case-report --config configs/baseline.yaml --case-dir tmp/solver-evidence/baseline --output tmp/solver-evidence/baseline.csv
+      - name: Controlled drag study
+        if: inputs.full_study == true
+        run: |
+          source /opt/openfoam14/etc/bashrc
+          python -m airfoil_cfd.drag_sensitivity --output tmp/solver-evidence/drag-study --run
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: openfoam-evidence
+          path: tmp/solver-evidence/
+          retention-days: 14
