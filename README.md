@@ -138,6 +138,33 @@ Extending the four 12%-thick candidates across $\alpha \in \{0^\circ, 4^\circ, 8
 
 All eight additional meshes pass `checkMesh`, with max $y^+ = 1.374$ and max tail $C_L$ std = $2.34 \times 10^{-5}$ across the 12 runs.
 
+### CST parameterization and Bayesian surrogate optimization
+
+To move beyond discrete NACA four-digit grids, `airfoil_cfd.bayesian_design` implements Kulfan Class-Shape Transformation (CST) parameterization ($C(x) = x^{0.5}(1 - x)$ times order-5 Bernstein shape polynomials) paired with a physics-informed Matérn-5/2 Gaussian Process (GP) surrogate trained on the 12-point OpenFOAM operating-envelope dataset (`results/operating_envelope.csv`). The GP models the CFD residual over a zero-leakage aerodynamic prior (Glauert thin-airfoil lift and Prandtl–Schlichting / Hoerner form drag), then maximizes Expected Improvement (EI) at $\alpha = 4^\circ$, Re = $10^6$ subject to $t/c \in [10\%, 14\%]$, $m/c \in [0.5\%, 3.5\%]$, and $|C_m| \le 0.06$.
+
+![CST parameterization and GP Bayesian optimization](results/figures/cst_bayesian_design.png)
+
+Least-squares CST fits recover the baseline NACA geometries to **0.00017c** max error on NACA0012 (RMSE 0.00005c) and **0.00173c** on NACA2412 (RMSE 0.00027c). Leave-one-out cross-validation (LOOCV) over all 12 OpenFOAM cases confirms that adding the aerodynamic prior reduces $L/D$ prediction error by **63%** relative to a black-box GP:
+
+| Surrogate model | LOOCV RMSE ($L/D$) | LOOCV MAE ($L/D$) | LOOCV $R^2$ | 95% CI coverage |
+|---|---:|---:|---:|---:|
+| Physics-informed GP (Matérn 5/2 + prior) | **0.553** | **0.431** | **0.9983** | **91.7%** |
+| Black-box GP (Matérn 5/2 only) | 1.509 | 1.105 | 0.9871 | 75.0% |
+
+Constrained EI optimization identifies higher-$L/D$ CST candidates in the unexplored camber gap between NACA2412 (best feasible CFD baseline, $L/D = 37.52$, $|C_m| = 0.0438$) and infeasible NACA4412 ($|C_m| = 0.0893$):
+
+| Rank | Max camber | Max thickness | Predicted $L/D$ ($\pm 1.96\sigma$) | Predicted $C_m$ | Expected Improvement |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 2.70% | 12.0% | **39.18 $\pm$ 0.96** | 0.0595 | 1.650 |
+| 2 | 2.53% | 12.0% | 38.83 $\pm$ 0.95 | 0.0558 | 1.296 |
+| 3 | 2.37% | 12.0% | 38.44 $\pm$ 0.94 | 0.0520 | 0.917 |
+
+Regenerate the CST surrogate metrics, candidate table (`results/cst_bayesian_candidates.csv`, `results/cst_bayesian_design.json`), and figure without running OpenFOAM:
+
+```bash
+python -m airfoil_cfd.bayesian_design
+```
+
 ## Baseline polar and mesh sensitivity
 
 At Re = 1,000,000 ($U_\infty = 30\text{ m/s}$, NACA0012, 4,270 cells), force coefficients are averaged over the final 10% of SIMPLE iterations:
@@ -176,7 +203,7 @@ Medium-to-fine changes are 1.38% for $C_L$ and 10.70% for $C_D$.
 - Parameterized Gmsh `.geo` writer with distance-based refinement, quad boundary-layer extrusion, sharp-TE fan topology, and trailing-edge/wake refinement boxes.
 - Automated `gmsh` -> `gmshToFoam` -> patch correction -> `checkMesh` -> `foamRun` execution with preserved logs.
 - Force-coefficient and pressure/viscous force decomposition parsers, $y^+$ log extraction, VTK wall-$C_p$ extraction, and Celik GCI calculation.
-- Two-stage design screening (thin-airfoil Fourier integration + OpenFOAM RANS) and 12-point operating-envelope evaluation with separate report-regeneration commands (`design-report`, `envelope-report`).
+- Two-stage design screening (thin-airfoil Fourier integration + OpenFOAM RANS), 12-point operating-envelope evaluation (`design-report`, `envelope-report`), and Kulfan CST + physics-informed GP/EI Bayesian design optimization (`python -m airfoil_cfd.bayesian_design`).
 
 ## Repository layout
 
