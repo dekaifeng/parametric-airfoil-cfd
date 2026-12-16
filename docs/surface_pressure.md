@@ -1,9 +1,9 @@
 # Surface-pressure validation
 
-The Phase 4 validation case uses NACA0012 at 10 degrees, Reynolds number 6
-million, a 0.601 m chord, and 51 m/s freestream speed. Its 42,338-cell hybrid
-boundary-layer mesh targets a 10 micrometre first layer and reports mean y+ of
-1.92 and maximum y+ of 6.84.
+The surface-pressure validation case uses NACA0012 at 10 degrees, Reynolds
+number 6 million, a 0.601 m chord, and 51 m/s freestream speed. Its 42,338-cell
+hybrid boundary-layer mesh targets a 10 micrometre first layer and reports mean
+y+ of 1.92 and maximum y+ of 6.84.
 
 `foamToVTK` exports the airfoil patch at the latest converged time. The project
 parses the legacy ASCII VTK point-pressure field, keeps one spanwise plane,

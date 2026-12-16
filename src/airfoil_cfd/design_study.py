@@ -35,12 +35,13 @@ def thin_airfoil_coefficients(
         slope[forward] = 2 * m / p**2 * (p - x[forward])
         slope[~forward] = 2 * m / (1 - p) ** 2 * (p - x[~forward])
     delta_theta = np.diff(theta)
-    integral = lambda values: float(
-        np.sum(0.5 * (values[:-1] + values[1:]) * delta_theta)
-    )
-    a0 = math.radians(angle_deg) - integral(slope) / math.pi
-    a1 = 2.0 * integral(slope * np.cos(theta)) / math.pi
-    a2 = 2.0 * integral(slope * np.cos(2.0 * theta)) / math.pi
+
+    def trapz(values: np.ndarray) -> float:
+        return float(np.sum(0.5 * (values[:-1] + values[1:]) * delta_theta))
+
+    a0 = math.radians(angle_deg) - trapz(slope) / math.pi
+    a1 = 2.0 * trapz(slope * np.cos(theta)) / math.pi
+    a2 = 2.0 * trapz(slope * np.cos(2.0 * theta)) / math.pi
     cl = 2.0 * math.pi * (a0 + 0.5 * a1)
     cm_c4 = -math.pi * (a1 - a2) / 4.0
     return {
@@ -51,7 +52,7 @@ def thin_airfoil_coefficients(
 
 
 def generate_design_space(raw: dict) -> list[dict[str, float | str]]:
-    """Generate deterministic analytic rows from discrete NACA parameters."""
+    """Build analytic screening rows from discrete NACA parameters."""
     rows: list[dict[str, float | str]] = []
     angle = float(raw["angle_deg"])
     positions = [int(value) for value in raw["camber_positions_tenths"]]
@@ -64,7 +65,7 @@ def generate_design_space(raw: dict) -> list[dict[str, float | str]]:
                     {
                         "airfoil": airfoil,
                         "camber_percent": float(camber),
-                        "camber_location_xc": float(position) / 10.0,
+                        "camber_location_xc": position / 10.0,
                         "thickness_percent": float(thickness),
                         "angle_deg": angle,
                         **thin_airfoil_coefficients(airfoil, angle),
@@ -93,7 +94,6 @@ def collect_design_study(
     rows = []
     for airfoil in raw["cfd_airfoils"]:
         config = replace(base, airfoil=str(airfoil), angle_deg=float(raw["angle_deg"]))
-        config.validate()
         case_dir = root / "cases" / "design_study" / config.airfoil.lower()
         coefficients = parse_force_coefficients(find_coefficient_file(case_dir))
         tail = coefficients[-max(1, round(0.1 * len(coefficients))) :]
@@ -127,7 +127,7 @@ def _read_rows(path: str | Path) -> list[dict[str, str]]:
 
 
 def design_metrics(cfd_path: str | Path) -> dict[str, float]:
-    """Summarize agreement and numerical quality without treating drag as an objective."""
+    """Summarize CFD-vs-theory lift agreement, convergence, and drag spread."""
     rows = _read_rows(cfd_path)
     theory = np.array([float(row["cl_theory"]) for row in rows])
     cfd = np.array([float(row["cl"]) for row in rows])

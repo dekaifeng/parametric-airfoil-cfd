@@ -28,8 +28,9 @@ def naca4_coordinates(
 ) -> NDArray[np.float64]:
     """Return a closed clockwise profile starting and ending at the trailing edge.
 
-    Cosine spacing concentrates points around the leading edge. The standard
-    closed-trailing-edge thickness coefficient is used.
+    Uses cosine spacing to cluster points near the leading edge. Set
+    ``closed_trailing_edge=False`` for the standard finite-thickness NACA
+    trailing edge (-0.1015 vs -0.1036 x^4 coefficient).
     """
     if n_points < 41 or n_points % 2 == 0:
         raise ValueError("n_points must be an odd integer >= 41")

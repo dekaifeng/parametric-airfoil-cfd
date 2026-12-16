@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 import matplotlib
 import matplotlib.pyplot as plt
@@ -89,8 +90,8 @@ def envelope_summary(
     design_angle_deg: float = 4.0,
     minimum_design_cl: float = 0.55,
     maximum_abs_cm: float = 0.06,
-) -> list[dict[str, float | str]]:
-    """Fit attached lift curves and evaluate transparent design constraints."""
+) -> list[dict[str, Any]]:
+    """Fit attached lift curves and evaluate the lift/moment constraints."""
     source = _read_rows(csv_path)
     summaries = []
     for airfoil in sorted({row["airfoil"] for row in source}):
@@ -126,23 +127,23 @@ def envelope_summary(
     return summaries
 
 
-def envelope_metrics(summary: list[dict[str, float | str]]) -> dict[str, float]:
+def envelope_metrics(summary: list[dict[str, Any]]) -> dict[str, float]:
     """Aggregate quality and constraint-count metrics."""
     return {
         "airfoil_count": float(len(summary)),
-        "balanced_candidate_count": sum(float(row["balanced_candidate"]) for row in summary),
-        "minimum_lift_curve_r_squared": min(float(row["lift_curve_r_squared"]) for row in summary),
-        "maximum_yplus": max(float(row["maximum_yplus"]) for row in summary),
-        "maximum_cl_tail_std": max(float(row["maximum_cl_tail_std"]) for row in summary),
+        "balanced_candidate_count": sum(row["balanced_candidate"] for row in summary),
+        "minimum_lift_curve_r_squared": min(row["lift_curve_r_squared"] for row in summary),
+        "maximum_yplus": max(row["maximum_yplus"] for row in summary),
+        "maximum_cl_tail_std": max(row["maximum_cl_tail_std"] for row in summary),
     }
 
 
 def plot_operating_envelope(
     csv_path: str | Path,
-    summary: list[dict[str, float | str]],
+    summary: list[dict[str, Any]],
     destination: str | Path,
 ) -> Path:
-    """Plot lift curves, moments, and the stated constraint decision map."""
+    """Plot lift curves, moments, and the constraint map."""
     rows = _read_rows(csv_path)
     path = Path(destination)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -164,12 +165,12 @@ def plot_operating_envelope(
     for index, row in enumerate(summary):
         passed = bool(row["balanced_candidate"])
         axes[2].scatter(
-            float(row["maximum_abs_cm"]),
-            float(row["design_cl"]),
+            row["maximum_abs_cm"],
+            row["design_cl"],
             s=95,
             marker="*" if passed else "o",
             color=colors(index),
-            label=str(row["airfoil"]),
+            label=row["airfoil"],
         )
     axes[2].axhline(0.55, color="0.35", linestyle="--", linewidth=1)
     axes[2].axvline(0.06, color="0.35", linestyle="--", linewidth=1)

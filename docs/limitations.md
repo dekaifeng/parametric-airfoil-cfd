@@ -25,24 +25,21 @@
   attributed transcription. No flight-test, proprietary, or company data are
   included.
 - Results are not suitable for aircraft design approval or safety decisions.
-- The particle GIF visualizes advection through a converged steady field. It is
-  not a time-accurate transient simulation and must not be described as one.
+- The particle GIF visualizes advection through a converged steady field; it is
+  not a time-accurate transient simulation.
 - The 51-design screen uses inviscid thin-airfoil theory: thickness has no
   aerodynamic effect in that model, and separation and viscous drag are absent.
-- Phase 5 confirms only four profiles at one angle and Reynolds number. It does
-  not establish performance across a flight envelope or validate cambered
-  profiles against experiments.
-- The design study does not optimize total drag. Earlier GCI and validation
-  results show that pressure drag remains mesh-sensitive, so drag is reported
-  only as a comparative diagnostic.
+- The camber confirmation study runs four profiles at one angle and Reynolds
+  number and does not validate cambered profiles against wind-tunnel data.
+- The design study does not optimize total drag because pressure drag remains
+  mesh-sensitive; drag is reported as a comparative diagnostic.
 - The NACA0012 design mesh has maximum non-orthogonality of 78.2 degrees,
-  although the standard OpenFOAM mesh check passes and coefficient tails are
-  stable. Higher-quality structured grids remain desirable.
-- The operating envelope contains only 0, 4, and 8 degrees at one Reynolds
-  number. It characterizes an attached-flow trend, not stall, transition,
-  Reynolds-number sensitivity, gust response, or a complete flight envelope.
-- The NACA2412 selection depends on two user-declared thresholds. Different
-  lift or moment requirements can produce a different candidate, so it must be
-  described as a constrained decision rather than an inherent best airfoil.
+  although standard `checkMesh` passes and coefficient tails are stable.
+  Higher-quality structured grids remain desirable.
+- The operating envelope covers 0, 4, and 8 degrees at one Reynolds number
+  (attached-flow regime only; stall, transition, and Reynolds-number effects
+  are not included).
+- Selecting NACA2412 depends on the two configured lift and moment thresholds;
+  different constraints would select a different profile.
 - OpenFOAM moment values use the repository's configured sign convention;
-  only absolute moment enters the Phase 6 constraint.
+  only absolute moment enters the envelope constraint.

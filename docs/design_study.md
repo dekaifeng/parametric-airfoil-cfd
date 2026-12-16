@@ -1,9 +1,10 @@
 # Parametric NACA design study
 
-Phase 5 separates inexpensive screening from CFD confirmation. The configured
-space contains 51 NACA four-digit geometries: camber of 0--4%, camber positions
-from 30--60% chord, and thicknesses of 9%, 12%, and 15%. Symmetric profiles use
-one canonical camber position, yielding 17 unique camber lines.
+The design study separates inexpensive analytic screening from CFD confirmation.
+The configured space contains 51 NACA four-digit geometries: camber of 0--4%,
+camber positions from 30--60% chord, and thicknesses of 9%, 12%, and 15%.
+Symmetric profiles use one canonical camber position, yielding 17 unique camber
+lines.
 
 ## Analytic screen
 

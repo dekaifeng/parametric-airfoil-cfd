@@ -1,10 +1,10 @@
 # Grid convergence and GCI
 
-Phase 4 applies the generalized Grid Convergence Index procedure to the three
-Phase 2 boundary-layer meshes at 10.12 degrees and Reynolds number 5.95
-million. The refinement ratios are derived from the square root of the 2D cell
-count ratios, so the nonuniform sequence is retained rather than replaced by a
-nominal refinement factor.
+The generalized Grid Convergence Index procedure is applied to the three
+boundary-layer meshes at 10.12 degrees and Reynolds number 5.95 million. The
+refinement ratios are derived from the square root of the 2D cell count ratios,
+so the nonuniform sequence is retained rather than replaced by a nominal
+refinement factor.
 
 | Quantity | Observed order | Extrapolated value | Fine GCI | Coarse GCI | Asymptotic ratio | Behaviour |
 |---|---:|---:|---:|---:|---:|---|

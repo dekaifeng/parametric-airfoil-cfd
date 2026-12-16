@@ -32,19 +32,19 @@ def front_triangulation(mesh: meshio.Mesh) -> tuple[mtri.Triangulation, np.ndarr
             order = np.argsort(
                 np.arctan2(coordinates[:, 1] - centre[1], coordinates[:, 0] - centre[0])
             )
-            face = face[order]
-            if len(face) == 3:
-                triangles.append(tuple(int(index) for index in face))
-            elif len(face) == 4:
+            face_ids = face[order].tolist()
+            if len(face_ids) == 3:
+                triangles.append((face_ids[0], face_ids[1], face_ids[2]))
+            elif len(face_ids) == 4:
                 triangles.extend(
                     [
-                        (int(face[0]), int(face[1]), int(face[2])),
-                        (int(face[0]), int(face[2]), int(face[3])),
+                        (face_ids[0], face_ids[1], face_ids[2]),
+                        (face_ids[0], face_ids[2], face_ids[3]),
                     ]
                 )
             else:
-                raise ValueError(f"unexpected front face with {len(face)} vertices")
-            front_indices.update(int(index) for index in face)
+                raise ValueError(f"unexpected front face with {len(face_ids)} vertices")
+            front_indices.update(face_ids)
     if not triangles:
         raise ValueError("no extruded volume cells found in VTK mesh")
     indices = np.array(sorted(front_indices), dtype=int)
@@ -78,7 +78,7 @@ def _grid_fields(vtk_path: str | Path, config: CaseConfig):
     uy = uy_interp(xx, yy)
     cp = pressure / (0.5 * config.speed**2)
     speed_ratio = np.ma.sqrt(ux**2 + uy**2) / config.speed
-    return triangulation, xx, yy, cp, speed_ratio, ux, uy
+    return triangulation, xx, yy, cp, speed_ratio, ux, uy, ux_interp, uy_interp
 
 
 def _draw_airfoil(ax, config: CaseConfig) -> None:
@@ -92,7 +92,7 @@ def _draw_airfoil(ax, config: CaseConfig) -> None:
 
 def plot_flow_fields(vtk_path: str | Path, config: CaseConfig, destination: str | Path) -> Path:
     """Create pressure-coefficient and velocity/streamline panels."""
-    _, xx, yy, cp, speed_ratio, ux, uy = _grid_fields(vtk_path, config)
+    _, xx, yy, cp, speed_ratio, ux, uy, _, _ = _grid_fields(vtk_path, config)
     path = Path(destination)
     path.parent.mkdir(parents=True, exist_ok=True)
     fig, axes = plt.subplots(2, 1, figsize=(10, 6.4), constrained_layout=True)
@@ -145,9 +145,8 @@ def animate_particle_advection(
     destination: str | Path,
     frames: int = 72,
 ) -> Path:
-    """Animate tracers through the converged steady field (not transient CFD)."""
-    _, xx, yy, cp, _, _, _ = _grid_fields(vtk_path, config)
-    _, _, ux_interp, uy_interp = _field_interpolators(vtk_path)
+    """Animate massless tracers advected through the steady velocity field."""
+    _, xx, yy, cp, _, _, _, ux_interp, uy_interp = _grid_fields(vtk_path, config)
     path = Path(destination)
     path.parent.mkdir(parents=True, exist_ok=True)
     fig, ax = plt.subplots(figsize=(10, 4.1), constrained_layout=True)
