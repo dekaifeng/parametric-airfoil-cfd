@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 from pathlib import Path
+from typing import Any
 
 import matplotlib
 import matplotlib.pyplot as plt
@@ -42,7 +43,7 @@ def read_legacy_vtk_point_field(
 
 def extract_surface_cp(
     vtk_path: str | Path, config: CaseConfig
-) -> list[dict[str, float | str]]:
+) -> list[dict[str, Any]]:
     """Extract de-duplicated upper/lower surface Cp from a patch VTK file."""
     points, pressure = read_legacy_vtk_point_field(vtk_path, "p")
     front = np.isclose(points[:, 2], points[:, 2].min(), atol=1.0e-12)
@@ -51,7 +52,7 @@ def extract_surface_cp(
         key = (round(float(point[0]), 10), round(float(point[1]), 10))
         groups.setdefault(key, []).append(float(value))
     dynamic_pressure = 0.5 * config.speed**2
-    rows: list[dict[str, float | str]] = []
+    rows: list[dict[str, Any]] = []
     for (x, y), values in groups.items():
         if abs(y) < 1.0e-10:
             continue
@@ -63,12 +64,12 @@ def extract_surface_cp(
                 "cp": float(np.mean(values) / dynamic_pressure),
             }
         )
-    return sorted(rows, key=lambda row: (str(row["surface"]), float(row["x_over_c"])))
+    return sorted(rows, key=lambda row: (row["surface"], row["x_over_c"]))
 
 
-def read_tmr_cp(path: str | Path) -> list[dict[str, float | str]]:
+def read_tmr_cp(path: str | Path) -> list[dict[str, Any]]:
     """Read a TMR Tecplot-style x, z, Cp file."""
-    rows: list[dict[str, float | str]] = []
+    rows: list[dict[str, Any]] = []
     for raw_line in Path(path).read_text(encoding="utf-8").splitlines():
         line = raw_line.strip()
         if not line or line.startswith(("#", "VARIABLES", "ZONE")):
@@ -103,22 +104,24 @@ def write_surface_rows(rows: list[dict], destination: str | Path) -> Path:
 
 
 def cp_error_metrics(
-    computed: list[dict[str, float | str]], reference: list[dict[str, float | str]]
+    computed: list[dict[str, Any]], reference: list[dict[str, Any]]
 ) -> dict[str, float]:
     """Compare Cp away from the singular leading edge and trailing-edge base."""
     errors: list[float] = []
     surface_errors: dict[str, list[float]] = {"upper": [], "lower": []}
     for surface, collected_errors in surface_errors.items():
         target = [row for row in computed if row["surface"] == surface]
-        source = [row for row in reference if row["surface"] == surface]
-        source = sorted(source, key=lambda row: float(row["x_over_c"]))
-        ref_x = np.array([float(row["x_over_c"]) for row in source])
-        ref_cp = np.array([float(row["cp"]) for row in source])
+        source = sorted(
+            (row for row in reference if row["surface"] == surface),
+            key=lambda row: row["x_over_c"],
+        )
+        ref_x = np.array([row["x_over_c"] for row in source])
+        ref_cp = np.array([row["cp"] for row in source])
         for row in target:
-            x = float(row["x_over_c"])
+            x = row["x_over_c"]
             if not 0.002 <= x <= 0.98:
                 continue
-            error = float(row["cp"]) - float(np.interp(x, ref_x, ref_cp))
+            error = row["cp"] - float(np.interp(x, ref_x, ref_cp))
             errors.append(error)
             collected_errors.append(error)
     array = np.array(errors)
@@ -132,9 +135,9 @@ def cp_error_metrics(
 
 
 def plot_cp_comparison(
-    computed: list[dict[str, float | str]],
-    fun3d: list[dict[str, float | str]],
-    cfl3d: list[dict[str, float | str]],
+    computed: list[dict[str, Any]],
+    fun3d: list[dict[str, Any]],
+    cfl3d: list[dict[str, Any]],
     destination: str | Path,
 ) -> Path:
     path = Path(destination)
@@ -148,7 +151,7 @@ def plot_cp_comparison(
         ):
             subset = sorted(
                 (row for row in rows if row["surface"] == surface),
-                key=lambda row: float(row["x_over_c"]),
+                key=lambda row: row["x_over_c"],
             )
             ax.plot(
                 [row["x_over_c"] for row in subset],

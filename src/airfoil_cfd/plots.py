@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 from pathlib import Path
+from typing import Any
 
 import matplotlib
 import matplotlib.pyplot as plt
@@ -16,7 +17,7 @@ from airfoil_cfd.geometry import naca4_coordinates
 matplotlib.use("Agg")
 
 
-def _read_csv(path: str | Path) -> list[dict[str, float | str]]:
+def _read_csv(path: str | Path) -> list[dict[str, Any]]:
     with Path(path).open(encoding="utf-8") as stream:
         rows = list(csv.DictReader(stream))
     strings = {"case", "airfoil", "level", "source"}
@@ -135,8 +136,8 @@ def plot_mesh_study(csv_path: str | Path, destination: str | Path) -> Path:
     for ax in axes:
         ax.grid(alpha=0.25)
         ax.ticklabel_format(axis="x", style="sci", scilimits=(0, 0))
-    angle = float(rows[0]["angle_deg"])
-    reynolds = float(rows[0]["reynolds"])
+    angle = rows[0]["angle_deg"]
+    reynolds = rows[0]["reynolds"]
     fig.suptitle(f"NACA0012 at {angle:g} deg - mesh sensitivity - Re = {reynolds:.3g}")
     fig.savefig(path, dpi=180)
     plt.close(fig)
@@ -145,7 +146,7 @@ def plot_mesh_study(csv_path: str | Path, destination: str | Path) -> Path:
 
 def plot_validation(csv_path: str | Path, destination: str | Path) -> Path:
     rows = _read_csv(csv_path)
-    alpha = [float(row["angle_deg"]) for row in rows]
+    alpha = [row["angle_deg"] for row in rows]
     path = Path(destination)
     path.parent.mkdir(parents=True, exist_ok=True)
     fig, axes = plt.subplots(1, 2, figsize=(9.5, 4), constrained_layout=True)
@@ -153,10 +154,10 @@ def plot_validation(csv_path: str | Path, destination: str | Path) -> Path:
         (axes[0], "cl", "$C_L$"),
         (axes[1], "cd", "$C_D$"),
     ):
-        ax.plot(alpha, [float(row[coefficient]) for row in rows], "o-", label="OpenFOAM")
+        ax.plot(alpha, [row[coefficient] for row in rows], "o-", label="OpenFOAM")
         ax.plot(
             alpha,
-            [float(row[f"experiment_{coefficient}"]) for row in rows],
+            [row[f"experiment_{coefficient}"] for row in rows],
             "s--",
             label="Ladson (1988)",
         )
@@ -173,10 +174,10 @@ def plot_validation(csv_path: str | Path, destination: str | Path) -> Path:
 
 def plot_drag_decomposition(csv_path: str | Path, destination: str | Path) -> Path:
     rows = _read_csv(csv_path)
-    labels = [str(row["source"]) for row in rows]
-    pressure = np.array([float(row["cd_pressure"]) for row in rows])
-    viscous = np.array([float(row["cd_viscous"]) for row in rows])
-    lift = np.array([float(row["cl"]) for row in rows])
+    labels = [row["source"] for row in rows]
+    pressure = np.array([row["cd_pressure"] for row in rows])
+    viscous = np.array([row["cd_viscous"] for row in rows])
+    lift = np.array([row["cl"] for row in rows])
     x = np.arange(len(rows))
     path = Path(destination)
     path.parent.mkdir(parents=True, exist_ok=True)

@@ -27,7 +27,7 @@ with small determinants in the high-aspect-ratio near-wall layers. These
 warnings and the remaining drag sensitivity prevent a formal grid-convergence
 claim.
 
-Phase 3 optionally combines the airfoil-distance field with two Gmsh `Box`
+The drag-diagnostic configurations optionally combine the airfoil-distance field with two Gmsh `Box`
 fields: a compact trailing-edge zone and a longer wake strip. Closed trailing
 edges use a boundary-layer fan at the sharp point to avoid collapsed, highly
 skew cells.
@@ -45,7 +45,7 @@ The baseline uses NACA0012, Re = 1,000,000, a unit chord, and a 30 m/s
 freestream. Lift and drag directions rotate with angle of attack, while the
 geometry remains fixed.
 
-The Phase 2 validation cases use the standard finite-thickness NACA0012 trailing
+The wind-tunnel validation cases use the standard finite-thickness NACA0012 trailing
 edge, Re = 5.95 million, 51 m/s, and a nondimensional unit chord. The physical
 Ladson model chord was 0.6010 m; matching Reynolds number makes the continuum
 coefficient problem geometrically similar, while the unit chord keeps the
@@ -54,7 +54,7 @@ so Mach 0.15 identifies the source condition rather than a solved variable. The
 experimental grit transition at 5% chord is not modelled explicitly; the CFD
 Spalart--Allmaras solution is fully turbulent.
 
-The Phase 3 drag-diagnostic cases use the physical 0.6010 m chord and scale the
+The drag-diagnostic cases use the physical 0.6010 m chord and scale the
 moment reference point to `0.25c`.
 
 ## Coefficients

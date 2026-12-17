@@ -61,6 +61,10 @@ def _project_root() -> Path:
     return Path(__file__).resolve().parents[2]
 
 
+def _resolve(root: Path, path: Path) -> Path:
+    return path if path.is_absolute() else root / path
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Parametric airfoil CFD workflow")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -132,7 +136,7 @@ def main() -> None:
         print(plot_mesh_study(csv_path, root / "results" / "figures" / figure_name))
         return
     if args.command == "mesh-report":
-        csv_path = args.csv if args.csv.is_absolute() else root / args.csv
+        csv_path = _resolve(root, args.csv)
         stem = csv_path.stem
         metrics_path = write_metrics(
             mesh_verification(csv_path), root / "results" / f"{stem}_metrics.csv"
@@ -149,7 +153,7 @@ def main() -> None:
         print(plot_validation(csv_path, root / "results" / "figures" / "validation_ladson.png"))
         return
     if args.command == "validation-report":
-        csv_path = args.csv if args.csv.is_absolute() else root / args.csv
+        csv_path = _resolve(root, args.csv)
         metrics_path = write_metrics(
             validation_metrics(csv_path), root / "results" / "validation_metrics.csv"
         )
@@ -158,13 +162,16 @@ def main() -> None:
         return
     if args.command == "case-report":
         config = load_config(args.config)
-        output = args.output if args.output.is_absolute() else root / args.output
-        case_dir = args.case_dir if args.case_dir.is_absolute() else root / args.case_dir
-        print(write_rows([collect_case(config, case_dir)], output))
+        print(
+            write_rows(
+                [collect_case(config, _resolve(root, args.case_dir))],
+                _resolve(root, args.output),
+            )
+        )
         return
     if args.command == "visualize":
         config = load_config(args.config)
-        case_dir = args.case_dir if args.case_dir.is_absolute() else root / args.case_dir
+        case_dir = _resolve(root, args.case_dir)
         run_command(["foamToVTK", "-latestTime", "-ascii"], case_dir, "log.foamToVTK")
         vtk_files = sorted((case_dir / "VTK").glob("*.vtk"))
         if not vtk_files:
@@ -178,28 +185,24 @@ def main() -> None:
         )
         return
     if args.command == "drag-report":
-        def resolve(path: Path) -> Path:
-            return path if path.is_absolute() else root / path
-
         csv_path = build_drag_comparison(
-            resolve(args.finite),
-            resolve(args.closed),
-            resolve(args.reference),
+            _resolve(root, args.finite),
+            _resolve(root, args.closed),
+            _resolve(root, args.reference),
             root / "results" / "drag_decomposition.csv",
         )
         print(plot_drag_decomposition(csv_path, root / "results" / "figures" / "drag_decomposition.png"))
         return
     if args.command == "surface-cp":
         config = load_config(args.config)
-        case_dir = args.case_dir if args.case_dir.is_absolute() else root / args.case_dir
+        case_dir = _resolve(root, args.case_dir)
         run_command(["foamToVTK", "-latestTime", "-ascii"], case_dir, "log.foamToVTK.cp")
         patch_files = sorted((case_dir / "VTK" / "airfoil").glob("airfoil_*.vtk"))
         if not patch_files:
             raise FileNotFoundError("foamToVTK did not generate an airfoil patch VTK file")
         computed = extract_surface_cp(patch_files[-1], config)
-        fun3d_path = args.fun3d if args.fun3d.is_absolute() else root / args.fun3d
-        cfl3d_path = args.cfl3d if args.cfl3d.is_absolute() else root / args.cfl3d
-        fun3d, cfl3d = read_tmr_cp(fun3d_path), read_tmr_cp(cfl3d_path)
+        fun3d = read_tmr_cp(_resolve(root, args.fun3d))
+        cfl3d = read_tmr_cp(_resolve(root, args.cfl3d))
         write_surface_rows(computed, root / "results" / "surface_cp.csv")
         write_metrics(cp_error_metrics(computed, fun3d), root / "results" / "surface_cp_metrics.csv")
         print(
@@ -209,7 +212,7 @@ def main() -> None:
         )
         return
     if args.command == "gci-report":
-        csv_path = args.csv if args.csv.is_absolute() else root / args.csv
+        csv_path = _resolve(root, args.csv)
         print(write_metrics(gci_metrics(csv_path), root / "results" / "gci_metrics.csv"))
         return
     if args.command in {"design-study", "design-report"}:
@@ -225,7 +228,7 @@ def main() -> None:
         )
         return
     if args.command in {"operating-envelope", "envelope-report"}:
-        config_path = args.config if args.config.is_absolute() else root / args.config
+        config_path = _resolve(root, args.config)
         runner = (
             run_operating_envelope
             if args.command == "operating-envelope"
@@ -255,8 +258,7 @@ def main() -> None:
         print(plot_geometry(root / "results" / "figures" / "naca_geometry.png"))
         return
     if args.command == "mesh-figure":
-        output = args.output or root / "results" / "figures" / "baseline_mesh.png"
-        output = output if output.is_absolute() else root / output
+        output = _resolve(root, args.output) if args.output else root / "results" / "figures" / "baseline_mesh.png"
         print(plot_mesh(args.mesh, output))
         return
     if args.command in {"prepare", "mesh", "run"}:

@@ -3,8 +3,9 @@
 ## Purpose
 
 The experimental validation showed accurate lift trends but excessive drag.
-Phase 3 separates total drag into pressure and viscous contributions and tests
-whether trailing-edge geometry and targeted wake refinement explain the error.
+This study separates total drag into pressure and viscous contributions and
+tests whether trailing-edge geometry and targeted wake refinement explain the
+error.
 
 ## Method
 

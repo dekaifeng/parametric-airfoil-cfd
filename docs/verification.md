@@ -41,24 +41,21 @@ drag: mean relative error is 81.1%, and medium-to-fine drag change is still
 8.60%. The fixed grit transition in the experiment is also not reproduced by
 the fully turbulent model.
 
-Phase 3 shows that viscous drag is within about 2--3% of the NASA numerical
-reference, whereas pressure drag is 145--177% high. This is diagnostic evidence,
-not a claim of drag validation.
+The drag-diagnostic comparison shows that viscous drag is within about 2--3% of the NASA numerical
+reference, whereas pressure drag is 145--177% high.
 
-Phase 4 gives a FUN3D Cp MAE of 0.0286 and RMSE of 0.0548 over 596 points away
+The surface-pressure benchmark gives a FUN3D Cp MAE of 0.0286 and RMSE of 0.0548 over 596 points away
 from the leading-edge singularity and trailing-edge base. The fine-grid GCI is
 2.40% for lift and 17.98% for drag. Lift convergence is oscillatory, while drag
-is monotonic with an asymptotic ratio of 0.921. Consequently, surface-pressure
-and lift trends are supported, but grid-independent drag is not.
+is monotonic with an asymptotic ratio of 0.921. Surface-pressure and lift trends
+are well supported, whereas drag remains mesh-sensitive.
 
-Phase 5 confirms the analytic camber trend with CFD lift R-squared of 0.999995.
+The camber design study confirms the analytic trend with CFD lift R-squared of 0.999995.
 All four meshes pass `checkMesh`, maximum y+ is 1.073, and the maximum lift
-standard deviation over the final 10% of iterations is 2.03e-6. These checks
-support a comparative camber study at the specified operating point, not a
-global aerodynamic optimum.
+standard deviation over the final 10% of iterations is 2.03e-6.
 
-Phase 6 gives a minimum three-angle lift-fit R-squared of 0.99959, maximum y+
+The 12-point operating envelope gives a minimum three-angle lift-fit R-squared of 0.99959, maximum y+
 of 1.374, and maximum final-tail lift standard deviation of 2.34e-5. All eight
-new meshes pass standard `checkMesh`. Under the preconfigured 4-degree lift
+new meshes pass standard `checkMesh`. Under the configured 4-degree lift
 threshold of 0.55 and envelope moment limit of 0.06, NACA2412 is the only
 candidate that passes both constraints.
